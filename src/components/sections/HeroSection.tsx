@@ -15,7 +15,7 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
 
   const handleInspectProfile = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    scrollToTarget('#about', { immediate: getPrefersReducedMotion(), offset: 0 });
+    scrollToTarget('#about', { immediate: getPrefersReducedMotion() });
   };
 
   return (
@@ -26,7 +26,7 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
     >
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-10">
         {/* Left: Editorial Prolog */}
-        <div className="flex flex-col items-start gap-6 lg:col-span-7">
+        <div className="flex flex-col items-start gap-6 rounded-lg bg-canvas/70 p-4 backdrop-blur-sm sm:rounded-none sm:bg-transparent sm:p-0 sm:backdrop-blur-none lg:col-span-7">
           <div className="inline-flex flex-wrap items-center gap-3 font-mono text-xs font-medium tracking-[0.16em]">
             <span className="text-accent-primary">{chapter.code} //</span>
             <span className="text-accent-secondary">{chapter.blueprintSubtitle}</span>
@@ -41,7 +41,7 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
             </h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs tracking-[0.12em] text-ink-secondary sm:text-sm">
               <span className="text-ink-primary">{profile.role}</span>
-              <span aria-hidden="true" className="text-blueprint-border">
+              <span aria-hidden="true" className="hidden text-blueprint-border sm:inline">
                 |
               </span>
               <span className="inline-flex items-center gap-1.5">
@@ -109,23 +109,23 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
               <span className="text-accent-secondary">WIREFRAME_LIVE</span>
             </div>
 
-            <div className="my-5 flex aspect-square max-h-60 w-full flex-col items-center justify-end rounded border border-dashed border-blueprint-border/50 p-4 text-center">
-              <p className="rounded border border-blueprint-border/70 bg-canvas/70 px-3 py-1 font-mono text-[10px] tracking-[0.16em] text-ink-secondary backdrop-blur-sm">
+            <div className="my-5 flex aspect-square max-h-60 w-full flex-col items-center justify-end rounded border border-dashed border-blueprint-border/80 p-4 text-center">
+              <p className="rounded border border-blueprint-border bg-canvas/75 px-3 py-1 font-mono text-[11px] tracking-[0.14em] text-ink-secondary backdrop-blur-sm">
                 MODULAR_CORE // PIVOT (0, 0, 0)
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 border-t border-blueprint-border/70 pt-3 font-mono text-[10px] tracking-[0.12em] text-ink-secondary">
+            <div className="grid grid-cols-3 gap-2 border-t border-blueprint-border pt-3 font-mono text-[11px] tracking-[0.12em] text-ink-secondary">
               <div>
-                <span className="block text-ink-secondary/60">STATUS</span>
+                <span className="block text-ink-secondary/85">STATUS</span>
                 <span className="text-status-live">{profile.availability.state.toUpperCase()}</span>
               </div>
               <div>
-                <span className="block text-ink-secondary/60">CHAPTERS</span>
+                <span className="block text-ink-secondary/85">CHAPTERS</span>
                 <span className="tabular-nums-strict text-ink-primary">00 — 05</span>
               </div>
               <div>
-                <span className="block text-ink-secondary/60">MODE</span>
+                <span className="block text-ink-secondary/85">MODE</span>
                 <span className="text-accent-secondary">WEBGL_LIVE</span>
               </div>
             </div>

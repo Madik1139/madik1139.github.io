@@ -22,7 +22,7 @@ export function TopBar({ profile, chapters }: TopBarProps) {
 
   const handleAnchorClick = (event: MouseEvent<HTMLAnchorElement>, chapterId: ChapterId) => {
     event.preventDefault();
-    scrollToTarget(`#${chapterId}`, { immediate: getPrefersReducedMotion(), offset: 0 });
+    scrollToTarget(`#${chapterId}`, { immediate: getPrefersReducedMotion() });
   };
 
   return (
@@ -37,7 +37,7 @@ export function TopBar({ profile, chapters }: TopBarProps) {
           <span className="flex h-9 shrink-0 items-center justify-center rounded border border-blueprint-active bg-surface px-2.5 font-mono text-xs font-semibold tracking-[0.16em] text-accent-primary transition-colors duration-200 ease-mechanical group-hover:bg-surface-elevated">
             {profile.monogram}
           </span>
-          <span className="hidden truncate font-mono text-xs tracking-[0.12em] text-ink-secondary sm:inline">
+          <span className="hidden truncate font-mono text-xs tracking-[0.12em] text-ink-secondary sm:inline lg:hidden">
             {profile.role.toUpperCase()}
           </span>
         </a>
@@ -96,7 +96,7 @@ export function TopBar({ profile, chapters }: TopBarProps) {
       {/* Compact horizontal chapter strip for mobile / tablet (< lg) */}
       <nav
         aria-label="Mobile chapters"
-        className="flex items-center gap-1 overflow-x-auto border-t border-blueprint-border/60 px-4 py-1.5 lg:hidden"
+        className="scrollbar-none flex items-center gap-1 overflow-x-auto border-t border-blueprint-border/60 px-4 py-1.5 lg:hidden"
       >
         {chapters.map((chapter) => (
           <a

@@ -5,25 +5,25 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: 'var(--bg-canvas)',
+        canvas: 'rgb(var(--bg-canvas-rgb) / <alpha-value>)',
         surface: {
-          DEFAULT: 'var(--bg-surface)',
-          elevated: 'var(--bg-surface-elevated)',
+          DEFAULT: 'rgb(var(--bg-surface-rgb) / <alpha-value>)',
+          elevated: 'rgb(var(--bg-surface-elevated-rgb) / <alpha-value>)',
         },
         accent: {
-          primary: 'var(--accent-primary)',
-          secondary: 'var(--accent-secondary)',
+          primary: 'rgb(var(--accent-primary-rgb) / <alpha-value>)',
+          secondary: 'rgb(var(--accent-secondary-rgb) / <alpha-value>)',
         },
         ink: {
-          primary: 'var(--text-primary)',
-          secondary: 'var(--text-secondary)',
+          primary: 'rgb(var(--text-primary-rgb) / <alpha-value>)',
+          secondary: 'rgb(var(--text-secondary-rgb) / <alpha-value>)',
         },
         status: {
-          live: 'var(--status-live)',
+          live: 'rgb(var(--status-live-rgb) / <alpha-value>)',
         },
         blueprint: {
-          border: 'var(--border-subtle)',
-          active: 'var(--border-active)',
+          border: 'rgb(148 163 184 / calc(0.18 * <alpha-value>))',
+          active: 'rgb(245 158 11 / calc(0.55 * <alpha-value>))',
         },
       },
       fontFamily: {

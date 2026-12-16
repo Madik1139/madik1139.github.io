@@ -22,7 +22,7 @@ Perform a read-only audit first, report findings grouped by severity (`Critical`
 - Confirm every GSAP `ScrollTrigger`, Lenis instance, and `requestAnimationFrame` has explicit unmount cleanup.
 
 ### 3. 3D, Parallax & Mobile Resilience Check
-- Confirm only ONE `<Canvas>` exists across the entire app (Phase 3+).
+- Confirm only ONE `<Canvas>` exists across the entire app.
 - Verify `ModularCore` preserves all 5 required mesh group names: `Shell_Outer`, `Layer_Frontend`, `Layer_Logic`, `Layer_Infra`, `Core_Signal`.
 - Check `PhotoRevealLens` supports desktop `mousemove` via `requestAnimationFrame` AND mobile `touchmove` plus explicit `Blueprint / Real` toggle.
 - Check `prefers-reduced-motion` handling and mobile `< 768px` layout (no pinned horizontal scroll trap, no horizontal overflow).
@@ -34,6 +34,6 @@ Perform a read-only audit first, report findings grouped by severity (`Critical`
 
 ## Output Format
 Produce a concise report containing:
-1. **Verdict:** Ready for Next Phase / Needs Fixes
+1. **Verdict:** Ready for Deployment / Needs Fixes
 2. **Findings by Severity:** File path, line or component name, issue, and concrete fix.
 3. **Verification Commands Run:** Result of `tsc --noEmit` and `npm run build`.

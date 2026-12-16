@@ -150,7 +150,7 @@ export function PhotoRevealLens({ config }: PhotoRevealLensProps) {
         onTouchCancel={handleTouchEnd}
         style={INITIAL_LENS_STYLE}
         className={`relative aspect-[4/5] w-full select-none overflow-hidden rounded border border-blueprint-border bg-surface ${
-          mode === 'blueprint' ? 'touch-none cursor-crosshair' : 'touch-auto'
+          mode === 'blueprint' ? 'touch-pan-y cursor-crosshair' : 'touch-auto'
         }`}
       >
         {/* Base Layer: Blueprint / Alter-Ego */}

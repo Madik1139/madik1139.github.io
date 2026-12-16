@@ -1,7 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Briefcase, ChevronDown, MapPin } from 'lucide-react';
 import type { ChapterMeta, ExperienceItem } from '../../data/cvData';
+import { getPrefersReducedMotion } from '../../hooks/useReducedMotion';
 import { ChapterHeader } from './ChapterHeader';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface ExperienceSectionProps {
   readonly chapter: ChapterMeta;
@@ -22,6 +27,40 @@ export function ExperienceSection({ chapter, experiences }: ExperienceSectionPro
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>(() =>
     createInitialExpandedState(experiences)
   );
+  const timelineRef = useRef<HTMLOListElement | null>(null);
+  const progressLineRef = useRef<HTMLSpanElement | null>(null);
+
+  useEffect(() => {
+    const timeline = timelineRef.current;
+    const progressLine = progressLineRef.current;
+    if (!timeline || !progressLine) return;
+
+    if (getPrefersReducedMotion()) {
+      progressLine.style.transform = 'scaleY(1)';
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        progressLine,
+        { scaleY: 0 },
+        {
+          scaleY: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: timeline,
+            start: 'top 72%',
+            end: 'bottom 45%',
+            scrub: 0.6,
+          },
+        }
+      );
+    }, timeline);
+
+    return () => {
+      ctx.revert();
+    };
+  }, []);
 
   const toggleItem = (id: string) => {
     setExpandedMap((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -38,7 +77,17 @@ export function ExperienceSection({ chapter, experiences }: ExperienceSectionPro
         <div className="lg:col-span-8">
           <ChapterHeader chapter={chapter} headingId="experience-heading" />
 
-          <ol className="relative mt-10 space-y-8 border-l border-blueprint-border pl-6 sm:pl-8">
+          <ol
+            ref={timelineRef}
+            className="relative mt-10 space-y-8 border-l border-blueprint-border pl-6 sm:pl-8"
+          >
+            {/* Dynamic scroll-driven timeline progress rail per PRD Chapter 03 */}
+            <span
+              ref={progressLineRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 -left-px h-full w-0.5 origin-top bg-accent-primary/85"
+              style={{ transform: 'scaleY(0)' }}
+            />
             {experiences.map((item, index) => {
               const isExpanded = Boolean(expandedMap[item.id]);
               const panelId = `exp-panel-${item.id}`;
@@ -117,8 +166,9 @@ export function ExperienceSection({ chapter, experiences }: ExperienceSectionPro
                     {/* Collapsible Achievements */}
                     <div
                       id={panelId}
-                      className={`grid transition-[grid-template-rows] duration-200 ease-mechanical ${
-                        isExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                      aria-hidden={!isExpanded}
+                      className={`grid transition-[grid-template-rows,visibility] duration-200 ease-mechanical ${
+                        isExpanded ? 'visible grid-rows-[1fr]' : 'invisible grid-rows-[0fr]'
                       }`}
                     >
                       <div className="overflow-hidden">
@@ -159,7 +209,7 @@ export function ExperienceSection({ chapter, experiences }: ExperienceSectionPro
           </ol>
         </div>
 
-        {/* Right: Spatial Zone reserved for Phase 3 3D Core */}
+        {/* Right: Spatial Zone for 3D Core (desktop) */}
         <div className="hidden lg:col-span-4 lg:flex lg:flex-col lg:pt-20">
           <div className="rounded border border-blueprint-border/60 bg-canvas/45 px-4 py-3 font-mono text-[11px] tracking-[0.14em] text-ink-secondary">
             <span className="block text-accent-secondary">SECTOR 03 // 3D_OFFSET_RIGHT</span>

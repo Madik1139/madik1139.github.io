@@ -5,6 +5,9 @@ node_modules/
 dist/
 dist-ssr/
 
+# Temporary audit captures
+audit-screenshots/
+
 # Logs
 logs/
 *.log

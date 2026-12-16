@@ -13,7 +13,7 @@
 ### 2. Project Directory Structure
 
 ```text
-web-cv-blueprint/
+madik1139.github.io/
 ├── .github/
 │   └── workflows/
 │       └── deploy.yml              # Build & deploy otomatis ke GitHub Pages
@@ -30,49 +30,60 @@ web-cv-blueprint/
 │   ├── DESIGN_SYSTEM.md
 │   ├── ARCHITECTURE.md
 │   └── IMPLEMENTATION_PLAN.md
-├── public/
+├── public/                         # Opsional — dideteksi otomatis via virtual:public-assets (zero 404 jika kosong)
 │   ├── assets/
 │   │   ├── cv-resume.pdf           # File CV PDF siap unduh
 │   │   ├── photo-real.webp         # Foto asli (800x1000)
 │   │   ├── photo-blueprint.webp    # Lapisan cetak biru/alter-ego (800x1000)
 │   │   └── projects/               # Screenshot proyek (.webp)
 │   └── models/
-│       └── modular-core.glb        # Model final (dimasukkan pada Fase 4)
+│       └── modular-core.glb        # Model final Draco (fallback otomatis ke prosedural jika belum ada)
 ├── src/
 │   ├── components/
 │   │   ├── canvas/
-│   │   │   ├── SceneCanvas.tsx     # Wrapper tunggal <Canvas> + ErrorBoundary + Fallback
-│   │   │   ├── ModularCore.tsx     # Placeholder prosedural / loader GLB dengan kontrak mesh
-│   │   │   ├── CameraRig.tsx       # Interpolasi kamera & parallax kursor via useFrame
-│   │   │   └── sceneKeyframes.ts   # Tabel keyframe kamera & exploded view (0.0 -> 1.0)
+│   │   │   ├── SceneCanvas.tsx           # Wrapper tunggal <Canvas> + ErrorBoundary + Fallback
+│   │   │   ├── ModularCore.tsx           # Entry loader GLB (Draco) + fallback otomatis prosedural
+│   │   │   ├── ProceduralModularCore.tsx # Geometri prosedural 5-grup mesh + hollow Layer_Logic
+│   │   │   ├── modularCoreGeometry.ts    # Factory & disposal geometri prosedural + EdgesGeometry
+│   │   │   ├── modularCoreFrame.ts       # Per-frame imperative animation & material blending
+│   │   │   ├── modularCoreGlb.ts         # Loader, validasi 5-node, dan EdgesGeometry overlay GLB
+│   │   │   ├── CameraRig.tsx             # Interpolasi kamera & parallax kursor via useFrame
+│   │   │   ├── sceneKeyframes.ts         # Tabel keyframe kamera & exploded view (0.0 -> 1.0)
+│   │   │   ├── StaticBlueprintFallback.tsx # SVG statis fallback bila WebGL tidak tersedia
+│   │   │   └── WebGLErrorBoundary.tsx    # ErrorBoundary + probe dukungan WebGL
 │   │   ├── hud/
-│   │   │   ├── TopBar.tsx          # Header sticky + tombol Download PDF
+│   │   │   ├── TopBar.tsx          # Header sticky + tombol Download PDF + mobile chapter strip
 │   │   │   ├── SectionJumpRail.tsx # Navigasi vertikal 00–05
-│   │   │   └── BlueprintGridBg.tsx # Lapisan L0 parallax grid & nomor bab
+│   │   │   └── BlueprintGridBg.tsx # Lapisan L0 slow parallax 0.25x grid & watermark nomor bab
 │   │   ├── interactive/
-│   │   │   ├── PhotoRevealLens.tsx # Efek kursor clip-path + touch-drag + toggle
-│   │   │   └── ProjectModal.tsx    # Modal detail studi kasus proyek
+│   │   │   ├── PhotoRevealLens.tsx     # Efek kursor clip-path + touch-pan-y drag + toggle
+│   │   │   ├── PhotoFallbackVisuals.tsx # SVG fallback portrait blueprint & live optical
+│   │   │   └── ProjectModal.tsx        # Modal studi kasus proyek (createPortal -> document.body)
 │   │   └── sections/
+│   │       ├── ChapterHeader.tsx   # Header standar tiap babak (00 // ... -> 05 // ...)
 │   │       ├── HeroSection.tsx     # Bab 00
 │   │       ├── AboutSection.tsx    # Bab 01
 │   │       ├── SkillsSection.tsx   # Bab 02
-│   │       ├── ExperienceSection.tsx # Bab 03
-│   │       ├── ProjectsSection.tsx # Bab 04
+│   │       ├── ExperienceSection.tsx # Bab 03 (dengan garis progres timeline dinamis)
+│   │       ├── ProjectCard.tsx     # Kartu proyek individual
+│   │       ├── ProjectsSection.tsx # Bab 04 (pinned horizontal desktop / vertikal mobile)
 │   │       └── ContactSection.tsx  # Bab 05
 │   ├── data/
+│   │   ├── assetPaths.ts           # Helper withBase() & hasPublicAsset() berbasis virtual:public-assets
 │   │   └── cvData.ts               # Sumber kebenaran tunggal seluruh teks CV
 │   ├── hooks/
 │   │   ├── useReducedMotion.ts     # Deteksi prefers-reduced-motion
-│   │   └── useSmoothScroll.ts      # Sinkronisasi Lenis <-> GSAP ScrollTrigger
+│   │   └── useSmoothScroll.ts      # Sinkronisasi Lenis <-> GSAP ScrollTrigger + resize sync
 │   ├── state/
-│   │   └── scrollStore.ts          # Mutable ref/store ringan untuk progres scroll 60fps
+│   │   └── scrollStore.ts          # Mutable store 60fps + pub/sub activeChapter + scroll navigation
 │   ├── App.tsx
 │   ├── main.tsx
-│   └── index.css
+│   ├── index.css
+│   └── vite-env.d.ts               # Deklarasi tipe virtual:public-assets
 ├── index.html
 ├── tailwind.config.ts
 ├── tsconfig.json
-└── vite.config.ts
+└── vite.config.ts                  # Termasuk plugin publicAssetManifestPlugin (virtual:public-assets)
 ```
 
 ---
@@ -104,7 +115,7 @@ export const scrollState: ScrollState = {
 
 - `GSAP ScrollTrigger` menulis ke `scrollState.progress` secara sinkron dengan *scroll*.
 - `CameraRig.tsx` dan `ModularCore.tsx` membaca `scrollState` di dalam `useFrame()` R3F dan menerapkan interpolasi linear (`THREE.MathUtils.lerp` / `damp`) untuk transisi mulus.
-- Perubahan `activeChapter` dapat dikirim melalui *callback* ringan atau *custom event* hanya ketika indeks bab benar-benar berubah (maksimal 6 state diskret).
+- Perubahan `activeChapter` dikirim melalui pub/sub ringan (`setActiveChapter`, `subscribeActiveChapter`), sedangkan kontrol navigasi & kunci scroll modal ditangani via `scrollToTarget`, `resolveDefaultScrollOffset`, `registerScrollToHandler`, dan `setScrollLocked`.
 
 #### 3.2 3D Asset & Mesh Naming Contract (`ModularCore`)
 Baik versi *placeholder* prosedural (Fase 3) maupun file `.glb` final dari Blender (Fase 4) wajib mematuhi hierarki dan nama node berikut, dengan titik pusat (*pivot*) tepat di `(0, 0, 0)`:
@@ -120,14 +131,14 @@ Baik versi *placeholder* prosedural (Fase 3) maupun file `.glb` final dari Blend
 #### 3.3 Camera & Exploded View Keyframe Matrix
 Digunakan di `src/components/canvas/sceneKeyframes.ts` untuk menginterpolasi adegan secara kontinu (koordinat desktop; di mobile `cameraPos.x` dikunci mendekati `0` dan `z` agak menjauh):
 
-| Progres | Babak | Camera Position `[x, y, z]` | Object Offset X | Explode Factor (`0..1`) | Wireframe Blend (`1..0`) | Core Emissive |
+| Progres | Babak | Camera Position `[x, y, z]` | Object Offset `[x, y]` | Explode Factor (`0..1`) | Wireframe Blend (`1..0`) | Core Emissive |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `0.00` | 00 Hero | `[0, 0.4, 5.2]` | `0.0` | `0.0` | `1.0` | `0.35` |
-| `0.22` | 01 About | `[0.8, 0.2, 4.6]` | `-1.3` | `0.1` | `0.0` | `0.60` |
-| `0.42` | 02 Skills | `[0, 0.9, 6.2]` | `0.0` | `1.0` | `0.0` | `1.00` |
-| `0.62` | 03 Experience | `[-0.9, 0.3, 5.0]` | `+1.3` | `0.2` | `0.0` | `1.10` |
-| `0.82` | 04 Projects | `[0, -0.2, 7.2]` | `0.0` | `0.0` | `0.15` | `0.70` |
-| `1.00` | 05 Contact | `[0, 0.1, 4.5]` | `0.0` | `0.0` | `0.0` | `2.00` |
+| `0.00` | 00 Hero | `[-0.3, 0.35, 5.4]` | `[+1.05, 0.0]` | `0.0` | `1.0` | `0.35` |
+| `0.22` | 01 About | `[0.8, 0.2, 4.6]` | `[-1.3, 0.0]` | `0.1` | `0.0` | `0.60` |
+| `0.42` | 02 Skills | `[0, 0.72, 6.5]` | `[0.0, -0.26]` | `1.0` | `0.0` | `1.00` |
+| `0.62` | 03 Experience | `[-0.9, 0.3, 5.0]` | `[+1.3, 0.0]` | `0.2` | `0.0` | `1.10` |
+| `0.82` | 04 Projects | `[0, -0.2, 7.2]` | `[0.0, +0.15]` | `0.0` | `0.15` | `0.70` |
+| `1.00` | 05 Contact | `[0, 0.45, 5.2]` | `[0.0, +0.72]` | `0.0` | `0.0` | `2.00` |
 
 #### 3.4 Data Layer (`src/data/cvData.ts`)
 Seluruh konten CV terpusat di satu file TypeScript bertipe ketat agar mudah diperbarui tanpa menyentuh kode komponen UI atau 3D. Mencakup interface: `ProfileData`, `SkillGroup` (dengan properti `meshTarget: SkillHighlightLayer`), `ExperienceItem`, `ProjectItem`, dan `ContactLink`.
@@ -142,5 +153,5 @@ Seluruh konten CV terpusat di satu file TypeScript bertipe ketat agar mudah dipe
 ---
 
 ### 5. GitHub Pages Deployment Configuration
-- **`vite.config.ts`:** Wajib mengatur `base: '/<NAMA_REPO>/'` (atau `'/'` jika memakai repositori `username.github.io`). Seluruh jalur aset di folder `public/` (PDF, foto, `.glb`) harus memakai `import.meta.env.BASE_URL` agar tidak terkena galat 404 saat online.
+- **`vite.config.ts`:** Mengatur `base: '/'` untuk root domain GitHub Pages (`https://madik1139.github.io/`), serta menggunakan plugin `publicAssetManifestPlugin` (`virtual:public-assets`) + `withBase()` (`import.meta.env.BASE_URL`) sehingga seluruh jalur aset di `public/` bebas 404 saat online maupun ketika aset opsional belum ditambahkan.
 - **CI/CD Workflow:** Gunakan workflow resmi GitHub Actions (`actions/checkout`, `actions/setup-node`, `npm ci`, `npm run build`, `actions/upload-pages-artifact`, dan `actions/deploy-pages`) yang berjalan otomatis setiap kali ada `push` ke branch `main`.

@@ -5,11 +5,12 @@ import type { InterpolatedSceneState } from './sceneKeyframes';
 // Strict DESIGN_SYSTEM.md palette (Zero purple/neon slop)
 export const CORE_COLORS = {
   slateBase: '#1E293B',
-  slateDark: '#0F172A',
+  slateDark: '#1E293B',
   slateElevated: '#273549',
+  slateRim: '#334155',
   accentAmber: '#F59E0B',
   accentCyan: '#38BDF8',
-  borderSlate: '#64748B',
+  borderSlate: '#94A3B8',
 } as const;
 
 export interface ModularCorePalette {
@@ -35,6 +36,7 @@ export interface ModularCoreNodes {
   readonly shellWireMat: THREE.LineBasicMaterial | null;
   readonly shellSideEdgeMat: THREE.LineBasicMaterial | null;
   readonly frontendSolidMat: THREE.MeshStandardMaterial | null;
+  readonly frontendBarMat: THREE.MeshStandardMaterial | null;
   readonly frontendEdgeMat: THREE.LineBasicMaterial | null;
   readonly logicSolidMat: THREE.MeshStandardMaterial | null;
   readonly logicEdgeMat: THREE.LineBasicMaterial | null;
@@ -96,7 +98,7 @@ function updateLayerMaterials(
 
   solidMat.opacity = dampOrSnap(
     solidMat.opacity,
-    Math.max(0.14, solidOpacity),
+    Math.max(0.06, solidOpacity),
     dampFactor,
     dt,
     snap
@@ -111,7 +113,7 @@ function updateLayerMaterials(
   lerpOrSnapColor(edgeMat.color, active ? activeColor : idleColor, 8, dt, snap);
   edgeMat.opacity = dampOrSnap(
     edgeMat.opacity,
-    active ? 1.0 : Math.max(0.35, wireOpacity),
+    active ? 1.0 : Math.max(0.45, wireOpacity),
     8,
     dt,
     snap
@@ -163,7 +165,7 @@ export function animateModularCoreFrame(
   if (nodes.layerFrontend) {
     nodes.layerFrontend.position.y = dampOrSnap(
       nodes.layerFrontend.position.y,
-      0.56 + explode * 0.62,
+      0.56 + explode * 0.5,
       dampFactor,
       dt,
       snap
@@ -175,7 +177,7 @@ export function animateModularCoreFrame(
   if (nodes.layerInfra) {
     nodes.layerInfra.position.y = dampOrSnap(
       nodes.layerInfra.position.y,
-      -0.58 - explode * 0.62,
+      -0.58 - explode * 0.5,
       dampFactor,
       dt,
       snap
@@ -183,11 +185,11 @@ export function animateModularCoreFrame(
   }
   if (nodes.shellOuter) {
     nodes.shellOuter.scale.setScalar(
-      dampOrSnap(nodes.shellOuter.scale.x, 1.0 + explode * 0.14, dampFactor, dt, snap)
+      dampOrSnap(nodes.shellOuter.scale.x, 1.0 + explode * 0.12, dampFactor, dt, snap)
     );
   }
   if (nodes.shellLeftPanel && nodes.shellRightPanel) {
-    const panelOffset = 1.06 + explode * 0.42;
+    const panelOffset = 1.13 + explode * 0.34;
     nodes.shellLeftPanel.position.x = dampOrSnap(
       nodes.shellLeftPanel.position.x,
       -panelOffset,
@@ -204,14 +206,15 @@ export function animateModularCoreFrame(
     );
   }
 
-  // 3. Wireframe -> Matte dark solid blend + uniform sceneDim across Shell_Outer
-  const solidVisibility = (1 - sample.wireframeBlend * 0.88) * sample.sceneDim;
-  const wireVisibility = (0.24 + sample.wireframeBlend * 0.66) * Math.max(0.45, sample.sceneDim);
+  // 3. Pure wireframe (Ch 00) -> Matte dark slate solid (Ch 01-05) blend
+  const solidFactor = 1 - sample.wireframeBlend;
+  const solidVisibility = (0.06 + solidFactor * 0.88) * sample.sceneDim;
+  const wireVisibility = (0.42 + sample.wireframeBlend * 0.48) * Math.max(0.55, sample.sceneDim);
 
   if (nodes.shellSolidMat) {
     nodes.shellSolidMat.opacity = dampOrSnap(
       nodes.shellSolidMat.opacity,
-      Math.max(0.08, solidVisibility * 0.86),
+      (0.03 + solidFactor * 0.35) * sample.sceneDim,
       dampFactor,
       dt,
       snap
@@ -220,7 +223,7 @@ export function animateModularCoreFrame(
   if (nodes.shellRailMat) {
     nodes.shellRailMat.opacity = dampOrSnap(
       nodes.shellRailMat.opacity,
-      Math.max(0.28, sample.sceneDim),
+      (0.08 + solidFactor * 0.84) * sample.sceneDim,
       dampFactor,
       dt,
       snap
@@ -238,14 +241,14 @@ export function animateModularCoreFrame(
   if (nodes.shellSideEdgeMat) {
     nodes.shellSideEdgeMat.opacity = dampOrSnap(
       nodes.shellSideEdgeMat.opacity,
-      wireVisibility * 0.65,
+      wireVisibility * 0.72,
       dampFactor,
       dt,
       snap
     );
   }
 
-  // 4. Skill category hover/focus highlights
+  // 4. Skill category hover/focus highlights (restrained emissive to preserve 3D shading & text contrast)
   const highlight = reducedMotion ? 'none' : scrollState.highlightedLayer;
   updateLayerMaterials(
     nodes.frontendSolidMat,
@@ -255,12 +258,28 @@ export function animateModularCoreFrame(
     palette.slateBorder,
     solidVisibility,
     wireVisibility,
-    0.08,
-    0.95,
+    0.12 * solidFactor,
+    0.36,
     dampFactor,
     dt,
     snap
   );
+  if (nodes.frontendBarMat) {
+    nodes.frontendBarMat.opacity = dampOrSnap(
+      nodes.frontendBarMat.opacity,
+      (0.1 + solidFactor * 0.85) * sample.sceneDim,
+      dampFactor,
+      dt,
+      snap
+    );
+    nodes.frontendBarMat.emissiveIntensity = dampOrSnap(
+      nodes.frontendBarMat.emissiveIntensity,
+      highlight === 'frontend' ? 0.55 : 0.18 * solidFactor + 0.06,
+      8,
+      dt,
+      snap
+    );
+  }
   updateLayerMaterials(
     nodes.logicSolidMat,
     nodes.logicEdgeMat,
@@ -269,8 +288,8 @@ export function animateModularCoreFrame(
     palette.slateBorder,
     solidVisibility,
     wireVisibility,
-    0.14,
-    1.05,
+    0.16 * solidFactor,
+    0.42,
     dampFactor,
     dt,
     snap
@@ -283,8 +302,8 @@ export function animateModularCoreFrame(
     palette.slateBorder,
     solidVisibility,
     wireVisibility,
-    0.06,
-    0.95,
+    0.12 * solidFactor,
+    0.36,
     dampFactor,
     dt,
     snap
@@ -307,9 +326,16 @@ export function animateModularCoreFrame(
   if (nodes.coreSolidMat) {
     lerpOrSnapColor(nodes.coreSolidMat.color, palette.blendedCore, 6, dt, snap);
     lerpOrSnapColor(nodes.coreSolidMat.emissive, palette.blendedCore, 6, dt, snap);
+    nodes.coreSolidMat.opacity = dampOrSnap(
+      nodes.coreSolidMat.opacity,
+      (0.24 + solidFactor * 0.76) * Math.max(0.55, sample.sceneDim),
+      dampFactor,
+      dt,
+      snap
+    );
     nodes.coreSolidMat.emissiveIntensity = dampOrSnap(
       nodes.coreSolidMat.emissiveIntensity,
-      sample.coreEmissive * Math.max(0.65, sample.sceneDim),
+      sample.coreEmissive * Math.max(0.6, sample.sceneDim),
       dampFactor,
       dt,
       snap

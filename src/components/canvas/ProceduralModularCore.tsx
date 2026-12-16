@@ -31,6 +31,8 @@ interface ProceduralResources {
     readonly sideSolid: THREE.MeshStandardMaterial;
     readonly cornerRail: THREE.MeshStandardMaterial;
     readonly sideEdge: THREE.LineBasicMaterial;
+    readonly logicSolid: THREE.MeshStandardMaterial;
+    readonly logicEdge: THREE.LineBasicMaterial;
   };
 }
 
@@ -39,23 +41,51 @@ function createProceduralResources(): ProceduralResources {
     geometries: createCoreGeometries(),
     sharedShellMaterials: {
       sideSolid: new THREE.MeshStandardMaterial({
-        color: CORE_COLORS.slateDark,
-        metalness: 0.45,
-        roughness: 0.55,
+        color: CORE_COLORS.slateBase,
+        emissive: CORE_COLORS.accentCyan,
+        emissiveIntensity: 0.06,
+        metalness: 0.35,
+        roughness: 0.48,
         transparent: true,
-        opacity: 0.12,
+        opacity: 0.04,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
       }),
       cornerRail: new THREE.MeshStandardMaterial({
-        color: CORE_COLORS.slateElevated,
-        metalness: 0.55,
+        color: CORE_COLORS.slateRim,
+        emissive: CORE_COLORS.slateBase,
+        emissiveIntensity: 0.18,
+        metalness: 0.4,
         roughness: 0.42,
         transparent: true,
-        opacity: 1,
+        opacity: 0.08,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
       }),
       sideEdge: new THREE.LineBasicMaterial({
         color: CORE_COLORS.borderSlate,
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.55,
+      }),
+      logicSolid: new THREE.MeshStandardMaterial({
+        color: CORE_COLORS.slateElevated,
+        emissive: CORE_COLORS.accentAmber,
+        emissiveIntensity: 0.06,
+        metalness: 0.42,
+        roughness: 0.42,
+        transparent: true,
+        opacity: 0.08,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
+      }),
+      logicEdge: new THREE.LineBasicMaterial({
+        color: CORE_COLORS.accentAmber,
+        transparent: true,
+        opacity: 0.72,
       }),
     },
   };
@@ -66,6 +96,8 @@ function disposeProceduralResources(resources: ProceduralResources): void {
   resources.sharedShellMaterials.sideSolid.dispose();
   resources.sharedShellMaterials.cornerRail.dispose();
   resources.sharedShellMaterials.sideEdge.dispose();
+  resources.sharedShellMaterials.logicSolid.dispose();
+  resources.sharedShellMaterials.logicEdge.dispose();
 }
 
 /**
@@ -91,9 +123,8 @@ export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCorePr
 
   const shellWireMatRef = useRef<THREE.LineBasicMaterial>(null);
   const frontendSolidMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const frontendBarMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const frontendEdgeMatRef = useRef<THREE.LineBasicMaterial>(null);
-  const logicSolidMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const logicEdgeMatRef = useRef<THREE.LineBasicMaterial>(null);
   const infraSolidMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const infraEdgeMatRef = useRef<THREE.LineBasicMaterial>(null);
   const coreSolidMatRef = useRef<THREE.MeshStandardMaterial>(null);
@@ -127,9 +158,10 @@ export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCorePr
       shellWireMat: shellWireMatRef.current,
       shellSideEdgeMat: sharedShellMaterials.sideEdge,
       frontendSolidMat: frontendSolidMatRef.current,
+      frontendBarMat: frontendBarMatRef.current,
       frontendEdgeMat: frontendEdgeMatRef.current,
-      logicSolidMat: logicSolidMatRef.current,
-      logicEdgeMat: logicEdgeMatRef.current,
+      logicSolidMat: sharedShellMaterials.logicSolid,
+      logicEdgeMat: sharedShellMaterials.logicEdge,
       infraSolidMat: infraSolidMatRef.current,
       infraEdgeMat: infraEdgeMatRef.current,
       coreSolidMat: coreSolidMatRef.current,
@@ -202,7 +234,7 @@ export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCorePr
           />
         ))}
 
-        <group ref={shellLeftPanelRef} position={[-1.06, 0, 0]}>
+        <group ref={shellLeftPanelRef} position={[-1.13, 0, 0]}>
           <mesh
             geometry={geometries.shellPanelX}
             material={sharedShellMaterials.sideSolid}
@@ -213,7 +245,7 @@ export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCorePr
           />
         </group>
 
-        <group ref={shellRightPanelRef} position={[1.06, 0, 0]}>
+        <group ref={shellRightPanelRef} position={[1.13, 0, 0]}>
           <mesh
             geometry={geometries.shellPanelX}
             material={sharedShellMaterials.sideSolid}
@@ -230,13 +262,16 @@ export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCorePr
         <mesh geometry={geometries.frontendPlate}>
           <meshStandardMaterial
             ref={frontendSolidMatRef}
-            color={CORE_COLORS.slateBase}
+            color={CORE_COLORS.slateElevated}
             emissive={CORE_COLORS.accentCyan}
-            emissiveIntensity={0.08}
+            emissiveIntensity={0.06}
             metalness={0.35}
-            roughness={0.48}
+            roughness={0.44}
             transparent
-            opacity={0.2}
+            opacity={0.08}
+            polygonOffset
+            polygonOffsetFactor={1}
+            polygonOffsetUnits={1}
           />
         </mesh>
         <lineSegments geometry={geometries.frontendPlateEdges}>
@@ -244,60 +279,61 @@ export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCorePr
             ref={frontendEdgeMatRef}
             color={CORE_COLORS.accentCyan}
             transparent
-            opacity={0.75}
+            opacity={0.78}
           />
         </lineSegments>
-        <mesh position={[0, 0.15, 0.55]} geometry={geometries.frontendBar}>
+        <mesh position={[0, 0.132, 0.54]} geometry={geometries.frontendBar}>
           <meshStandardMaterial
-            color={CORE_COLORS.slateElevated}
+            ref={frontendBarMatRef}
+            color={CORE_COLORS.slateRim}
             emissive={CORE_COLORS.accentCyan}
-            emissiveIntensity={0.35}
-            metalness={0.5}
-            roughness={0.35}
+            emissiveIntensity={0.12}
+            metalness={0.45}
+            roughness={0.36}
+            transparent
+            opacity={0.12}
+            polygonOffset
+            polygonOffsetFactor={1}
+            polygonOffsetUnits={1}
           />
         </mesh>
+        <lineSegments
+          position={[0, 0.132, 0.54]}
+          geometry={geometries.frontendBarEdges}
+          material={sharedShellMaterials.sideEdge}
+        />
       </group>
 
-      {/* 3. Layer_Logic */}
+      {/* 3. Layer_Logic (Hollow precision chassis framing Core_Signal without interpenetration) */}
       <group ref={layerLogicRef} name="Layer_Logic" position={[0, 0, 0]}>
-        <mesh geometry={geometries.logicPlate}>
-          <meshStandardMaterial
-            ref={logicSolidMatRef}
-            color={CORE_COLORS.slateElevated}
-            emissive={CORE_COLORS.accentAmber}
-            emissiveIntensity={0.14}
-            metalness={0.48}
-            roughness={0.4}
-            transparent
-            opacity={0.2}
-          />
-        </mesh>
-        <lineSegments geometry={geometries.logicPlateEdges}>
-          <lineBasicMaterial
-            ref={logicEdgeMatRef}
-            color={CORE_COLORS.accentAmber}
-            transparent
-            opacity={0.7}
-          />
-        </lineSegments>
-        <mesh position={[0, 0, 0]} geometry={geometries.logicBus}>
-          <meshStandardMaterial
-            color={CORE_COLORS.slateDark}
-            emissive={CORE_COLORS.accentAmber}
-            emissiveIntensity={0.45}
-            metalness={0.6}
-            roughness={0.3}
-          />
-        </mesh>
-        <mesh position={[0, 0, 0]} rotation={[0, Math.PI / 2, 0]} geometry={geometries.logicBus}>
-          <meshStandardMaterial
-            color={CORE_COLORS.slateDark}
-            emissive={CORE_COLORS.accentAmber}
-            emissiveIntensity={0.45}
-            metalness={0.6}
-            roughness={0.3}
-          />
-        </mesh>
+        <mesh
+          position={[0, 0, 0.64]}
+          geometry={geometries.logicFrameZ}
+          material={sharedShellMaterials.logicSolid}
+        />
+        <mesh
+          position={[0, 0, -0.64]}
+          geometry={geometries.logicFrameZ}
+          material={sharedShellMaterials.logicSolid}
+        />
+        <mesh
+          position={[0.64, 0, 0]}
+          geometry={geometries.logicFrameX}
+          material={sharedShellMaterials.logicSolid}
+        />
+        <mesh
+          position={[-0.64, 0, 0]}
+          geometry={geometries.logicFrameX}
+          material={sharedShellMaterials.logicSolid}
+        />
+        <lineSegments
+          geometry={geometries.logicOuterEdges}
+          material={sharedShellMaterials.logicEdge}
+        />
+        <lineSegments
+          geometry={geometries.logicInnerEdges}
+          material={sharedShellMaterials.logicEdge}
+        />
       </group>
 
       {/* 4. Layer_Infra */}
@@ -305,13 +341,16 @@ export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCorePr
         <mesh geometry={geometries.infraBlock}>
           <meshStandardMaterial
             ref={infraSolidMatRef}
-            color={CORE_COLORS.slateDark}
+            color={CORE_COLORS.slateElevated}
             emissive={CORE_COLORS.accentCyan}
-            emissiveIntensity={0.06}
-            metalness={0.55}
-            roughness={0.52}
+            emissiveIntensity={0.05}
+            metalness={0.42}
+            roughness={0.46}
             transparent
-            opacity={0.2}
+            opacity={0.08}
+            polygonOffset
+            polygonOffsetFactor={1}
+            polygonOffsetUnits={1}
           />
         </mesh>
         <lineSegments geometry={geometries.infraBlockEdges}>
@@ -319,16 +358,16 @@ export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCorePr
             ref={infraEdgeMatRef}
             color={CORE_COLORS.borderSlate}
             transparent
-            opacity={0.65}
+            opacity={0.7}
           />
         </lineSegments>
         <mesh
-          position={[-0.64, -0.22, 0]}
+          position={[-0.64, -0.195, 0]}
           geometry={geometries.infraFoot}
           material={sharedShellMaterials.cornerRail}
         />
         <mesh
-          position={[0.64, -0.22, 0]}
+          position={[0.64, -0.195, 0]}
           geometry={geometries.infraFoot}
           material={sharedShellMaterials.cornerRail}
         />
@@ -344,6 +383,8 @@ export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCorePr
             emissiveIntensity={0.35}
             metalness={0.25}
             roughness={0.25}
+            transparent
+            opacity={0.25}
             toneMapped={false}
           />
         </mesh>

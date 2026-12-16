@@ -67,8 +67,8 @@ Membangun CV web interaktif berbasis *scrollytelling* yang menampilkan perjalana
 ---
 
 ### 6. Acceptance Criteria
-- [ ] Seluruh 6 babak CV tampil lengkap menggunakan data dari `src/data/cvData.ts` tanpa teks *Lorem Ipsum*.
-- [ ] Hanya ada satu elemen `<canvas>` WebGL aktif di DOM selama pengguna menggulir dari `0%` hingga `100%`.
-- [ ] Efek kursor foto berfungsi di desktop (`mousemove`) dan memiliki mode sentuh + tombol *toggle* di mobile.
-- [ ] Klik pada navigasi *Section Jump Rail* membawa halaman dan state 3D ke babak yang tepat tanpa loncatan visual.
-- [ ] `npm run build` selesai tanpa error TypeScript dan hasil deploy berjalan normal pada sub-path GitHub Pages tanpa galat aset 404.
+- [ ] Seluruh 6 babak CV tampil lengkap menggunakan data riil dari `src/data/cvData.ts` tanpa placeholder `[TODO: ...]`.
+- [x] Hanya ada satu elemen `<canvas>` WebGL aktif di DOM selama pengguna menggulir dari `0%` hingga `100%`.
+- [x] Efek kursor foto berfungsi di desktop (`mousemove`) dan memiliki mode sentuh + tombol *toggle* di mobile.
+- [x] Klik pada navigasi *Section Jump Rail* membawa halaman dan state 3D ke babak yang tepat tanpa loncatan visual.
+- [x] `npm run build` selesai tanpa error TypeScript dan konfigurasi root domain GitHub Pages (`madik1139.github.io`, `base: '/'`) bebas galat aset 404.

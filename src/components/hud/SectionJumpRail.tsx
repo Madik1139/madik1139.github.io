@@ -24,7 +24,6 @@ export function SectionJumpRail({ chapters }: SectionJumpRailProps) {
   const handleJump = (chapterId: ChapterId) => {
     scrollToTarget(`#${chapterId}`, {
       immediate: getPrefersReducedMotion(),
-      offset: 0,
     });
   };
 

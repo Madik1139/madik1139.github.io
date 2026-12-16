@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ExternalLink, FolderGit2, Layers3, X } from 'lucide-react';
 import { hasPublicAsset } from '../../data/assetPaths';
 import type { ProjectCaseStudy, ProjectItem } from '../../data/cvData';
@@ -89,9 +90,9 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
     };
   }, [project]);
 
-  if (!project) return null;
+  if (!project || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       role="presentation"
       onClick={(event) => {
@@ -251,6 +252,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
           </span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

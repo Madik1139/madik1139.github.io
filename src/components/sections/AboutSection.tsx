@@ -27,7 +27,7 @@ export function AboutSection({ chapter, profile }: AboutSectionProps) {
           </div>
         </div>
 
-        {/* Right: Asymmetric Editorial Profile + Static 4:5 Portrait Frame */}
+        {/* Right: Asymmetric Editorial Profile + Interactive 4:5 Photo Reveal Lens */}
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12 lg:col-span-8">
           <div className="md:col-span-7">
             <ChapterHeader chapter={chapter} headingId="about-heading" />
@@ -46,7 +46,7 @@ export function AboutSection({ chapter, profile }: AboutSectionProps) {
               {/* Metrics Strip */}
               <dl className="mt-6 grid grid-cols-1 gap-4 border-t border-blueprint-border pt-5 sm:grid-cols-3">
                 {about.metrics.map((metric) => (
-                  <div key={metric.label} className="space-y-1">
+                  <div key={metric.label} className="flex flex-col justify-between gap-1">
                     <dt className="font-mono text-[11px] font-medium tracking-[0.12em] text-ink-secondary">
                       {metric.label}
                     </dt>

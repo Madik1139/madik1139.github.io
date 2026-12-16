@@ -5,7 +5,6 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { CameraRig } from './CameraRig';
 import { ModularCore } from './ModularCore';
 import { StaticBlueprintFallback } from './StaticBlueprintFallback';
-import { detectWebGLSupport, WebGLErrorBoundary } from './WebGLErrorBoundary';
 
 interface SceneCanvasProps {
   readonly reducedMotion?: boolean;
@@ -46,7 +45,6 @@ export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasPro
   const reducedMotion = reducedMotionProp ?? detectedReducedMotion;
   const isMobile = useIsMobileViewport();
 
-  const [webglSupported] = useState<boolean>(() => detectWebGLSupport());
   const [contextLost, setContextLost] = useState(false);
   const canvasElRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -72,16 +70,15 @@ export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasPro
     };
   }, [handleContextLost]);
 
-  if (!webglSupported || contextLost) {
+  if (contextLost) {
     return <StaticBlueprintFallback />;
   }
 
   return (
-    <WebGLErrorBoundary fallback={<StaticBlueprintFallback />}>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-10"
-      >
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-10"
+    >
         <Canvas
           frameloop={reducedMotion ? 'demand' : 'always'}
           dpr={isMobile ? [1, 1.5] : [1, 2]}
@@ -105,10 +102,10 @@ export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasPro
           }}
         >
           {/* Lightweight directional + ambient rig (zero real-time shadow maps) */}
-          <ambientLight intensity={0.55} color="#94A3B8" />
-          <directionalLight position={[5, 7, 6]} intensity={1.35} color="#F1F5F9" />
-          <directionalLight position={[-6, 3, -5]} intensity={0.8} color="#38BDF8" />
-          <directionalLight position={[2, -5, 3]} intensity={0.45} color="#F59E0B" />
+          <ambientLight intensity={0.85} color="#94A3B8" />
+          <directionalLight position={[5, 7, 6]} intensity={1.55} color="#F1F5F9" />
+          <directionalLight position={[-6, 3, -5]} intensity={1.1} color="#38BDF8" />
+          <directionalLight position={[2, -5, 3]} intensity={0.65} color="#F59E0B" />
 
           {/* Local procedural studio reflections — no external HDRI fetch */}
           <Environment resolution={64} frames={1}>
@@ -142,7 +139,6 @@ export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasPro
           <ModularCore isMobile={isMobile} reducedMotion={reducedMotion} />
         </Canvas>
       </div>
-    </WebGLErrorBoundary>
   );
 }
 

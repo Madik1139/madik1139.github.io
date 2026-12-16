@@ -3,6 +3,15 @@
 @tailwind utilities;
 
 :root {
+  --bg-canvas-rgb: 15 23 42;
+  --bg-surface-rgb: 30 41 59;
+  --bg-surface-elevated-rgb: 39 53 73;
+  --accent-primary-rgb: 245 158 11;
+  --accent-secondary-rgb: 56 189 248;
+  --text-primary-rgb: 241 245 249;
+  --text-secondary-rgb: 148 163 184;
+  --status-live-rgb: 16 185 129;
+
   --bg-canvas: #0F172A;
   --bg-surface: #1E293B;
   --bg-surface-elevated: #273549;
@@ -95,10 +104,13 @@
     border: 1px solid var(--border-subtle);
   }
 
-  .blueprint-card-surface {
-    background-color: rgba(30, 41, 59, 0.78);
-    backdrop-filter: blur(12px);
-    border: 1px solid var(--border-subtle);
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
   }
 }
 

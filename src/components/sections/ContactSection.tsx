@@ -92,7 +92,7 @@ export function ContactSection({ chapter, contact, lastUpdated }: ContactSection
       <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-10">
         <ChapterHeader chapter={chapter} align="center" headingId="contact-heading" />
 
-        <div className="blueprint-card relative mt-10 rounded-lg p-6 sm:p-10">
+        <div className="blueprint-card relative mt-10 rounded-lg p-6 sm:p-10 lg:mt-28">
           {/* Corner brackets */}
           <span className="pointer-events-none absolute top-0 left-0 h-4 w-4 border-t-2 border-l-2 border-accent-primary" />
           <span className="pointer-events-none absolute top-0 right-0 h-4 w-4 border-t-2 border-r-2 border-accent-primary" />

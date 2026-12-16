@@ -72,19 +72,39 @@ export function setScrollLocked(locked: boolean): void {
   activeScrollLockHandler?.(locked);
 }
 
+export function resolveDefaultScrollOffset(target: string | number): number {
+  if (typeof target !== 'string' || target === '#hero') return 0;
+  if (target === '#projects' && typeof window !== 'undefined' && window.innerWidth >= 1024) {
+    return 0;
+  }
+
+  const header = typeof document !== 'undefined' ? document.querySelector('header') : null;
+  if (!header) return 0;
+
+  const headerHeight = Math.round(header.getBoundingClientRect().height);
+  // Sections carry 96px top padding (py-24); offset ensures eyebrow clears the sticky 2-row mobile header cleanly.
+  return Math.min(0, -(headerHeight - 48));
+}
+
 export function scrollToTarget(
   target: string | number,
   options?: ScrollNavigationOptions
 ): void {
+  const resolvedOffset = options?.offset ?? resolveDefaultScrollOffset(target);
+  const resolvedOptions: ScrollNavigationOptions = {
+    ...options,
+    offset: resolvedOffset,
+  };
+
   if (activeScrollToHandler) {
-    activeScrollToHandler(target, options);
+    activeScrollToHandler(target, resolvedOptions);
     return;
   }
 
   // Fallback when Lenis is inactive (e.g. reduced motion or before mount)
-  const behavior: ScrollBehavior = options?.immediate ? 'auto' : 'smooth';
+  const behavior: ScrollBehavior = resolvedOptions.immediate ? 'auto' : 'smooth';
   if (typeof target === 'number') {
-    window.scrollTo({ top: target + (options?.offset ?? 0), behavior });
+    window.scrollTo({ top: target + resolvedOffset, behavior });
     return;
   }
 
@@ -93,6 +113,6 @@ export function scrollToTarget(
 
   const flowTarget =
     element.parentElement?.classList.contains('pin-spacer') ? element.parentElement : element;
-  const top = flowTarget.getBoundingClientRect().top + window.scrollY + (options?.offset ?? 0);
+  const top = flowTarget.getBoundingClientRect().top + window.scrollY + resolvedOffset;
   window.scrollTo({ top: Math.max(0, top), behavior });
 }

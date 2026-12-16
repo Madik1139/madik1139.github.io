@@ -23,6 +23,7 @@ function SkillGroupIcon({ target }: { readonly target: SkillGroup['meshTarget'] 
 interface SkillModuleCardProps {
   readonly group: SkillGroup;
   readonly isHighlighted: boolean;
+  readonly layoutClassName?: string;
   readonly onActivate: (target: SkillGroup['meshTarget']) => void;
   readonly onToggle: (target: SkillGroup['meshTarget']) => void;
   readonly onDeactivate: () => void;
@@ -31,6 +32,7 @@ interface SkillModuleCardProps {
 function SkillModuleCard({
   group,
   isHighlighted,
+  layoutClassName = '',
   onActivate,
   onToggle,
   onDeactivate,
@@ -38,8 +40,16 @@ function SkillModuleCard({
   return (
     <article
       tabIndex={0}
-      onMouseEnter={() => onActivate(group.meshTarget)}
-      onMouseLeave={onDeactivate}
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') {
+          onActivate(group.meshTarget);
+        }
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') {
+          onDeactivate();
+        }
+      }}
       onFocus={(event) => {
         if (event.currentTarget.matches(':focus-visible')) {
           onActivate(group.meshTarget);
@@ -51,7 +61,7 @@ function SkillModuleCard({
         isHighlighted
           ? 'border-blueprint-active bg-surface/85'
           : 'hover:border-blueprint-active'
-      }`}
+      } ${layoutClassName}`}
     >
       <div className="flex items-center justify-between gap-3 border-b border-blueprint-border pb-3">
         <div className="inline-flex items-center gap-2 font-mono text-xs tracking-[0.14em]">
@@ -125,8 +135,14 @@ export function SkillsSection({ chapter, skillGroups }: SkillsSectionProps) {
     };
   }, []);
 
-  const leftGroups = skillGroups.filter((_, index) => index % 2 === 0);
-  const rightGroups = skillGroups.filter((_, index) => index % 2 === 1);
+  const getDesktopGridPlacement = (index: number): string => {
+    const isLeft = index % 2 === 0;
+    const row = Math.floor(index / 2);
+    const colClass = isLeft ? 'lg:col-start-1 lg:col-span-4' : 'lg:col-start-9 lg:col-span-4';
+    const rowClass = row === 0 ? 'lg:row-start-1' : row === 1 ? 'lg:row-start-2' : 'lg:row-start-3';
+    const offsetClass = !isLeft && row === 0 ? 'lg:mt-10' : '';
+    return `${colClass} ${rowClass} ${offsetClass}`.trim();
+  };
 
   return (
     <section
@@ -137,28 +153,27 @@ export function SkillsSection({ chapter, skillGroups }: SkillsSectionProps) {
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10">
         <ChapterHeader chapter={chapter} align="center" headingId="skills-heading" />
 
-        {/* Asymmetric split around transparent center exploded-core corridor on desktop */}
+        {/* Sequential DOM order (MOD-01 -> MOD-02 -> MOD-03) on mobile/tablet; split around exploded core on desktop */}
         <div className="mt-12 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          <div className="flex flex-col gap-6 lg:col-span-4">
-            {leftGroups.map((group) => (
-              <SkillModuleCard
-                key={group.id}
-                group={group}
-                isHighlighted={activeLayer === group.meshTarget}
-                onActivate={handleActivate}
-                onToggle={handleToggle}
-                onDeactivate={handleDeactivate}
-              />
-            ))}
-          </div>
+          {skillGroups.map((group, index) => (
+            <SkillModuleCard
+              key={group.id}
+              group={group}
+              isHighlighted={activeLayer === group.meshTarget}
+              layoutClassName={getDesktopGridPlacement(index)}
+              onActivate={handleActivate}
+              onToggle={handleToggle}
+              onDeactivate={handleDeactivate}
+            />
+          ))}
 
           {/* Transparent spatial corridor framing the live exploded 3D ModularCore */}
-          <div className="pointer-events-none hidden lg:col-span-4 lg:flex lg:min-h-[460px] lg:flex-col lg:items-center lg:justify-between lg:py-4">
-            <div className="w-full rounded border border-blueprint-border/60 bg-canvas/55 px-3 py-2 text-center font-mono text-[10px] tracking-[0.14em] text-accent-secondary backdrop-blur-sm">
+          <div className="pointer-events-none hidden lg:col-start-5 lg:col-span-4 lg:row-start-1 lg:row-span-2 lg:flex lg:min-h-[480px] lg:flex-col lg:items-center lg:justify-between lg:py-4">
+            <div className="w-full rounded border border-blueprint-border bg-canvas/65 px-3 py-2 text-center font-mono text-[11px] tracking-[0.14em] text-accent-secondary backdrop-blur-sm">
               EXPLODED_VIEW // CORE_INSPECTION
             </div>
 
-            <div className="w-full rounded border border-blueprint-border/60 bg-canvas/55 px-3 py-2 text-center font-mono text-[10px] tracking-[0.14em] backdrop-blur-sm">
+            <div className="w-full rounded border border-blueprint-border bg-canvas/65 px-3 py-2 text-center font-mono text-[11px] tracking-[0.14em] backdrop-blur-sm">
               <span
                 className={
                   activeLayer === 'none' ? 'text-ink-secondary' : 'text-accent-primary'
@@ -167,19 +182,6 @@ export function SkillsSection({ chapter, skillGroups }: SkillsSectionProps) {
                 {LAYER_HUD_LABELS[activeLayer]}
               </span>
             </div>
-          </div>
-
-          <div className="flex flex-col gap-6 lg:col-span-4 lg:pt-10">
-            {rightGroups.map((group) => (
-              <SkillModuleCard
-                key={group.id}
-                group={group}
-                isHighlighted={activeLayer === group.meshTarget}
-                onActivate={handleActivate}
-                onToggle={handleToggle}
-                onDeactivate={handleDeactivate}
-              />
-            ))}
           </div>
         </div>
       </div>

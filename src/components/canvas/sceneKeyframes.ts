@@ -32,10 +32,10 @@ export interface InterpolatedSceneState {
  */
 export const SCENE_KEYFRAMES: readonly SceneKeyframe[] = [
   {
-    // 00 Hero: Centered wireframe blueprint state
+    // 00 Hero: Wireframe blueprint framed inside right CORE_STAGE reticle on desktop
     progress: 0.0,
-    cameraPos: [0, 0.4, 5.2],
-    objectOffsetX: 0.0,
+    cameraPos: [-0.3, 0.35, 5.4],
+    objectOffsetX: 1.05,
     objectOffsetY: 0.0,
     explodeFactor: 0.0,
     wireframeBlend: 1.0,
@@ -58,11 +58,11 @@ export const SCENE_KEYFRAMES: readonly SceneKeyframe[] = [
     sceneDim: 1.0,
   },
   {
-    // 02 Skills: Centered, pulled back slightly, full exploded view
+    // 02 Skills: Centered, pulled back slightly, shifted down to clear heading at 1440x900
     progress: 0.42,
-    cameraPos: [0, 0.9, 6.2],
+    cameraPos: [0, 0.72, 6.5],
     objectOffsetX: 0.0,
-    objectOffsetY: 0.05,
+    objectOffsetY: -0.26,
     explodeFactor: 1.0,
     wireframeBlend: 0.0,
     coreEmissive: 1.0,
@@ -97,11 +97,11 @@ export const SCENE_KEYFRAMES: readonly SceneKeyframe[] = [
     sceneDim: 0.58,
   },
   {
-    // 05 Contact: Centered intact production core with full Core_Signal glow
+    // 05 Contact: Centered intact production core elevated cleanly above Contact card
     progress: 1.0,
-    cameraPos: [0, 0.1, 4.5],
+    cameraPos: [0, 0.45, 5.2],
     objectOffsetX: 0.0,
-    objectOffsetY: -0.05,
+    objectOffsetY: 0.72,
     explodeFactor: 0.0,
     wireframeBlend: 0.0,
     coreEmissive: 2.0,
@@ -140,7 +140,7 @@ export function getStaticReducedMotionState(
 ): InterpolatedSceneState {
   out.cameraX = 0;
   out.cameraY = isMobile ? 0.25 : 0.35;
-  out.cameraZ = isMobile ? 6.6 : 5.4;
+  out.cameraZ = isMobile ? 7.0 : 5.4;
   out.objectOffsetX = 0;
   out.objectOffsetY = isMobile ? 0.1 : 0;
   out.explodeFactor = 0.08;
@@ -148,8 +148,8 @@ export function getStaticReducedMotionState(
   out.coreEmissive = 1.15;
   out.baseRotationY = 0.58;
   out.baseRotationX = 0.18;
-  out.sceneDim = isMobile ? 0.62 : 0.85;
-  out.objectScale = isMobile ? 0.68 : 1.0;
+  out.sceneDim = isMobile ? 0.54 : 0.85;
+  out.objectScale = isMobile ? 0.56 : 1.0;
   out.projectAccentWeight = 0;
   return out;
 }
@@ -217,19 +217,19 @@ export function interpolateKeyframes(
 
   out.cameraX = isMobile ? 0 : camX;
   out.cameraY = isMobile ? camY * 0.65 : camY;
-  out.cameraZ = isMobile ? camZ + 1.55 : camZ;
+  out.cameraZ = isMobile ? camZ + 1.9 : camZ;
 
   out.objectOffsetX = isMobile ? 0 : offsetX;
-  out.objectOffsetY = isMobile ? offsetY + 0.15 : offsetY;
+  out.objectOffsetY = isMobile ? offsetY + 0.1 : offsetY;
   out.explodeFactor = lerp(startFrame.explodeFactor, endFrame.explodeFactor, localT);
   out.wireframeBlend = lerp(startFrame.wireframeBlend, endFrame.wireframeBlend, localT);
   out.coreEmissive = lerp(startFrame.coreEmissive, endFrame.coreEmissive, localT);
   out.baseRotationY = lerp(startFrame.baseRotationY, endFrame.baseRotationY, localT);
   out.baseRotationX = lerp(startFrame.baseRotationX, endFrame.baseRotationX, localT);
   out.sceneDim = isMobile
-    ? lerp(startFrame.sceneDim, endFrame.sceneDim, localT) * 0.72
+    ? lerp(startFrame.sceneDim, endFrame.sceneDim, localT) * 0.54
     : lerp(startFrame.sceneDim, endFrame.sceneDim, localT);
-  out.objectScale = isMobile ? 0.68 : 1.0;
+  out.objectScale = isMobile ? 0.56 : 1.0;
   out.projectAccentWeight = computeProjectAccentWeight(progress);
 
   return out;

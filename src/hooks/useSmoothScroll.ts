@@ -247,25 +247,43 @@ export function useSmoothScroll(
       setActiveChapter(resolveActiveChapter(currentY, window.innerHeight, anchors));
     };
 
+    const handleGlobalRefresh = () => {
+      recalculateAnchors();
+      syncScrollState();
+    };
+
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: document.documentElement,
         start: 'top top',
         end: 'bottom bottom',
-        onRefresh: () => {
-          recalculateAnchors();
-          syncScrollState();
-        },
+        onRefresh: handleGlobalRefresh,
         onUpdate: () => {
           syncScrollState();
         },
       });
     });
 
+    ScrollTrigger.addEventListener('refresh', handleGlobalRefresh);
+
     // Ensure initial measurement after sibling ScrollTriggers (e.g., ProjectsSection pin) mount
     const refreshRaf = window.requestAnimationFrame(() => {
       ScrollTrigger.refresh();
     });
+
+    // Re-sync anchors and scroll progress after viewport resizes (e.g. crossing 1024px pin breakpoint)
+    let windowResizeTimer: number | null = null;
+    const handleWindowResize = () => {
+      if (windowResizeTimer !== null) {
+        window.clearTimeout(windowResizeTimer);
+      }
+      windowResizeTimer = window.setTimeout(() => {
+        windowResizeTimer = null;
+        ScrollTrigger.refresh();
+        handleGlobalRefresh();
+      }, 120);
+    };
+    window.addEventListener('resize', handleWindowResize, { passive: true });
 
     const handlePointerMove = (event: PointerEvent) => {
       if (reducedMotion || event.pointerType !== 'mouse') return;
@@ -331,12 +349,17 @@ export function useSmoothScroll(
 
     return () => {
       window.cancelAnimationFrame(refreshRaf);
+      if (windowResizeTimer !== null) {
+        window.clearTimeout(windowResizeTimer);
+      }
       if (resizeRaf !== null) {
         window.cancelAnimationFrame(resizeRaf);
       }
       if (resetRefreshRaf !== null) {
         window.cancelAnimationFrame(resetRefreshRaf);
       }
+      window.removeEventListener('resize', handleWindowResize);
+      ScrollTrigger.removeEventListener('refresh', handleGlobalRefresh);
       resizeObserver?.disconnect();
       window.removeEventListener('pointermove', handlePointerMove);
       document.removeEventListener('pointerleave', handlePointerLeave);
