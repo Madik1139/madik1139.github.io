@@ -1,4 +1,5 @@
 ---
+trigger: always_on
 description: Prevents generic AI-generated visual tropes, color slop, and cliché copywriting; locks styling to The Living Blueprint design system.
 ---
 

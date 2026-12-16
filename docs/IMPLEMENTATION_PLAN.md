@@ -13,7 +13,7 @@
 
 **Tasks:**
 - [ ] Inisialisasi proyek Vite + React + TypeScript + Tailwind CSS + `lucide-react`.
-- [ ] Konfigurasi `vite.config.ts` dengan properti `base` untuk GitHub Pages dan buat `.github/workflows/deploy.yml`.
+- [ ] Atur vite.config.ts dengan base path '/' untuk GitHub Pages root domain (madik1139.github.io) dan buat workflow GitHub Actions (.github/workflows/deploy.yml).
 - [ ] Implementasikan CSS variables warna, font (`Inter` & `JetBrains Mono`), dan kelas utilitas *blueprint grid* di `src/index.css` serta `tailwind.config.ts`.
 - [ ] Pertahankan dan gunakan `src/data/cvData.ts` lengkap dengan tipe TypeScript yang sudah disediakan.
 - [ ] Bangun tata letak statis seluruh 6 section (`HeroSection` hingga `ContactSection`) beserta `TopBar` (termasuk tombol Download PDF) dan `BlueprintGridBg`.

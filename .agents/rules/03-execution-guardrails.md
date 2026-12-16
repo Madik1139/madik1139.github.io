@@ -1,4 +1,5 @@
 ---
+trigger: always_on
 description: Controls anti-code-slop habits, spec-first phased execution, and mandatory verification before finishing a task.
 ---
 

@@ -1,0 +1,120 @@
+import { ArrowDown, Download, MapPin } from 'lucide-react';
+import type { ChapterMeta, ProfileData } from '../../data/cvData';
+
+interface HeroSectionProps {
+  readonly chapter: ChapterMeta;
+  readonly profile: ProfileData;
+}
+
+export function HeroSection({ chapter, profile }: HeroSectionProps) {
+  return (
+    <section
+      id={chapter.id}
+      aria-labelledby="hero-heading"
+      className="relative flex min-h-screen items-center pt-28 pb-16 sm:pt-32 lg:pt-28"
+    >
+      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-10">
+        {/* Left: Editorial Prolog */}
+        <div className="flex flex-col items-start gap-6 lg:col-span-7">
+          <div className="inline-flex flex-wrap items-center gap-3 font-mono text-xs font-medium tracking-[0.16em]">
+            <span className="text-accent-primary">{chapter.code} //</span>
+            <span className="text-accent-secondary">{chapter.blueprintSubtitle}</span>
+          </div>
+
+          <div className="space-y-4">
+            <h1
+              id="hero-heading"
+              className="text-[2.5rem] font-bold leading-[1.05] tracking-tight text-ink-primary sm:text-[3.25rem] lg:text-[4rem]"
+            >
+              {profile.fullName}
+            </h1>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs tracking-[0.12em] text-ink-secondary sm:text-sm">
+              <span className="text-ink-primary">{profile.role}</span>
+              <span aria-hidden="true" className="text-blueprint-border">
+                |
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 text-accent-secondary" strokeWidth={1.5} aria-hidden="true" />
+                {profile.location}
+              </span>
+            </div>
+          </div>
+
+          <p className="max-w-2xl text-[0.95rem] leading-[1.65] text-ink-secondary sm:text-base">
+            {profile.tagline}
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <a
+              href="#about"
+              className="inline-flex items-center gap-2 rounded border border-accent-primary bg-accent-primary px-4 py-2.5 font-mono text-xs font-semibold tracking-[0.1em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+            >
+              <span>INSPECT PROFILE</span>
+              <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+            </a>
+
+            <a
+              href={profile.resumePdf.url}
+              download={profile.resumePdf.fileName}
+              className="inline-flex items-center gap-2 rounded border border-blueprint-border bg-surface/75 px-4 py-2.5 font-mono text-xs font-medium tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            >
+              <Download className="h-3.5 w-3.5 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />
+              <span>{profile.resumePdf.buttonLabel.toUpperCase()}</span>
+            </a>
+          </div>
+
+          {/* Scroll Cue */}
+          <div className="mt-6 flex items-center gap-3 font-mono text-[11px] tracking-[0.16em] text-ink-secondary">
+            <span className="h-px w-10 bg-accent-primary/70" aria-hidden="true" />
+            <span>{profile.scrollCueText}</span>
+          </div>
+        </div>
+
+        {/* Right: Technical Viewport Frame (reserves spatial zone for Phase 3 3D Core) */}
+        <div className="lg:col-span-5">
+          <div className="blueprint-card relative rounded-lg p-6">
+            {/* Corner brackets */}
+            <span className="pointer-events-none absolute top-0 left-0 h-4 w-4 border-t-2 border-l-2 border-accent-primary" />
+            <span className="pointer-events-none absolute top-0 right-0 h-4 w-4 border-t-2 border-r-2 border-accent-primary" />
+            <span className="pointer-events-none absolute bottom-0 left-0 h-4 w-4 border-b-2 border-l-2 border-accent-primary" />
+            <span className="pointer-events-none absolute right-0 bottom-0 h-4 w-4 border-r-2 border-b-2 border-accent-primary" />
+
+            <div className="flex items-center justify-between border-b border-blueprint-border pb-3 font-mono text-[11px] tracking-[0.14em] text-ink-secondary">
+              <span>VIEWPORT // CORE_STAGE</span>
+              <span className="text-accent-secondary">WIREFRAME_READY</span>
+            </div>
+
+            <div className="my-6 flex aspect-square max-h-64 w-full flex-col items-center justify-center rounded border border-dashed border-blueprint-border/80 bg-canvas/55 p-6 text-center">
+              <div className="h-24 w-24 rotate-45 border border-accent-secondary/50 p-3">
+                <div className="flex h-full w-full items-center justify-center border border-accent-primary/60">
+                  <div className="h-3 w-3 bg-accent-primary" />
+                </div>
+              </div>
+              <p className="mt-6 font-mono text-[11px] tracking-[0.16em] text-ink-secondary">
+                MODULAR PRECISION CORE
+              </p>
+              <p className="mt-1 font-mono text-[10px] tracking-[0.12em] text-ink-secondary/70">
+                STATIC BLUEPRINT SHELL · PHASE 1
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 border-t border-blueprint-border pt-3 font-mono text-[10px] tracking-[0.12em] text-ink-secondary">
+              <div>
+                <span className="block text-ink-secondary/60">STATUS</span>
+                <span className="text-status-live">{profile.availability.state.toUpperCase()}</span>
+              </div>
+              <div>
+                <span className="block text-ink-secondary/60">CHAPTERS</span>
+                <span className="tabular-nums-strict text-ink-primary">00 — 05</span>
+              </div>
+              <div>
+                <span className="block text-ink-secondary/60">MODE</span>
+                <span className="text-accent-secondary">BLUEPRINT</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

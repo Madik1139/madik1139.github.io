@@ -1,0 +1,111 @@
+import { ArrowUp, Github, Globe, Linkedin, Mail } from 'lucide-react';
+import type { ChapterMeta, ContactData, ContactLink } from '../../data/cvData';
+import { ChapterHeader } from './ChapterHeader';
+
+interface ContactSectionProps {
+  readonly chapter: ChapterMeta;
+  readonly contact: ContactData;
+  readonly lastUpdated: string;
+}
+
+function ContactPlatformIcon({ platform }: { readonly platform: ContactLink['platform'] }) {
+  switch (platform) {
+    case 'github':
+      return <Github className="h-4 w-4 text-accent-secondary" strokeWidth={1.5} aria-hidden="true" />;
+    case 'linkedin':
+      return <Linkedin className="h-4 w-4 text-accent-secondary" strokeWidth={1.5} aria-hidden="true" />;
+    case 'email':
+      return <Mail className="h-4 w-4 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />;
+    default:
+      return <Globe className="h-4 w-4 text-accent-secondary" strokeWidth={1.5} aria-hidden="true" />;
+  }
+}
+
+export function ContactSection({ chapter, contact, lastUpdated }: ContactSectionProps) {
+  return (
+    <section
+      id={chapter.id}
+      aria-labelledby="contact-heading"
+      className="relative py-24 pb-28 sm:py-32"
+    >
+      <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-10">
+        <ChapterHeader chapter={chapter} align="center" headingId="contact-heading" />
+
+        <div className="blueprint-card relative mt-10 rounded-lg p-6 sm:p-10">
+          {/* Corner brackets */}
+          <span className="pointer-events-none absolute top-0 left-0 h-4 w-4 border-t-2 border-l-2 border-accent-primary" />
+          <span className="pointer-events-none absolute top-0 right-0 h-4 w-4 border-t-2 border-r-2 border-accent-primary" />
+          <span className="pointer-events-none absolute bottom-0 left-0 h-4 w-4 border-b-2 border-l-2 border-accent-primary" />
+          <span className="pointer-events-none absolute right-0 bottom-0 h-4 w-4 border-r-2 border-b-2 border-accent-primary" />
+
+          <div className="mx-auto max-w-2xl text-center">
+            <div className="inline-flex items-center gap-2 rounded border border-blueprint-border bg-surface px-3 py-1 font-mono text-[11px] tracking-[0.14em] text-ink-primary">
+              <span className="h-2 w-2 rounded-full bg-status-live" aria-hidden="true" />
+              <span>CORE_SIGNAL // LIVE PRODUCTION STATE</span>
+            </div>
+
+            <h3 className="mt-5 text-2xl font-bold leading-tight text-ink-primary sm:text-3xl">
+              {contact.headline}
+            </h3>
+
+            <p className="mt-3 text-[0.95rem] leading-[1.65] text-ink-secondary sm:text-base">
+              {contact.description}
+            </p>
+
+            {/* Primary Email Bar (one-click clipboard copy wired in Phase 2) */}
+            <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+              <div className="flex items-center justify-center rounded border border-blueprint-border bg-surface px-4 py-2.5 font-mono text-xs text-ink-primary sm:text-sm">
+                {contact.email}
+              </div>
+              <a
+                href={`mailto:${contact.email}`}
+                className="inline-flex items-center justify-center gap-2 rounded border border-accent-primary bg-accent-primary px-4 py-2.5 font-mono text-xs font-semibold tracking-[0.1em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+              >
+                <Mail className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                <span>SEND EMAIL</span>
+              </a>
+            </div>
+          </div>
+
+          {/* Contact Links */}
+          <ul className="mt-8 grid grid-cols-1 gap-3 border-t border-blueprint-border pt-6 sm:grid-cols-3">
+            {contact.links.map((link) => (
+              <li key={link.id}>
+                <a
+                  href={link.url}
+                  target={link.platform === 'email' ? undefined : '_blank'}
+                  rel={link.platform === 'email' ? undefined : 'noreferrer'}
+                  className="flex flex-col gap-1 rounded border border-blueprint-border bg-surface/75 p-4 transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:bg-surface-elevated"
+                >
+                  <div className="flex items-center gap-2">
+                    <ContactPlatformIcon platform={link.platform} />
+                    <span className="font-mono text-xs font-medium tracking-[0.1em] text-ink-primary">
+                      {link.label.toUpperCase()}
+                    </span>
+                  </div>
+                  <span className="truncate font-mono text-xs text-ink-secondary">
+                    {link.handle}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+
+          {/* Footer Bar & Reboot to Top */}
+          <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-blueprint-border pt-6 sm:flex-row">
+            <p className="tabular-nums-strict font-mono text-[11px] tracking-[0.14em] text-ink-secondary">
+              LAST_REVISION // {lastUpdated}
+            </p>
+            <a
+              href="#hero"
+              className="inline-flex items-center gap-2 rounded border border-blueprint-border bg-surface px-3.5 py-2 font-mono text-xs tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary"
+            >
+              <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              <span>{contact.backToTopLabel.toUpperCase()}</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

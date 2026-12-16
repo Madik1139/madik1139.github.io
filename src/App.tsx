@@ -1,0 +1,55 @@
+import { useEffect } from 'react';
+import { BlueprintGridBg } from './components/hud/BlueprintGridBg';
+import { TopBar } from './components/hud/TopBar';
+import { AboutSection } from './components/sections/AboutSection';
+import { ContactSection } from './components/sections/ContactSection';
+import { ExperienceSection } from './components/sections/ExperienceSection';
+import { HeroSection } from './components/sections/HeroSection';
+import { ProjectsSection } from './components/sections/ProjectsSection';
+import { SkillsSection } from './components/sections/SkillsSection';
+import { cvData, type ChapterId, type ChapterMeta } from './data/cvData';
+
+function getChapter(id: ChapterId): ChapterMeta {
+  const chapter = cvData.chapters.find((item) => item.id === id);
+  if (!chapter) {
+    throw new Error(`Missing chapter metadata for "${id}" in cvData.ts`);
+  }
+  return chapter;
+}
+
+export function App() {
+  useEffect(() => {
+    if (!cvData.meta.siteTitle.includes('[TODO:')) {
+      document.title = cvData.meta.siteTitle;
+    }
+  }, []);
+
+  return (
+    <div className="relative min-h-screen bg-canvas text-ink-primary">
+      {/* L0 — Blueprint Coordinate Grid */}
+      <BlueprintGridBg />
+
+      {/* L3 — Persistent HUD Top Bar */}
+      <TopBar profile={cvData.profile} chapters={cvData.chapters} />
+
+      {/* L2 — Static 6-Chapter CV Content */}
+      <main className="relative z-20">
+        <HeroSection chapter={getChapter('hero')} profile={cvData.profile} />
+        <AboutSection chapter={getChapter('about')} profile={cvData.profile} />
+        <SkillsSection chapter={getChapter('skills')} skillGroups={cvData.skillGroups} />
+        <ExperienceSection
+          chapter={getChapter('experience')}
+          experiences={cvData.experiences}
+        />
+        <ProjectsSection chapter={getChapter('projects')} projects={cvData.projects} />
+        <ContactSection
+          chapter={getChapter('contact')}
+          contact={cvData.contact}
+          lastUpdated={cvData.meta.lastUpdated}
+        />
+      </main>
+    </div>
+  );
+}
+
+export default App;

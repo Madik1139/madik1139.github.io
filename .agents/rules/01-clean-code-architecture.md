@@ -1,4 +1,5 @@
 ---
+trigger: always_on
 description: Enforces Clean Code, strict TypeScript, Clean Architecture boundaries, and 60fps R3F/GSAP hygiene.
 ---
 
