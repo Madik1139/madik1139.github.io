@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, FolderGit2, Layers3, X } from 'lucide-react';
+import { hasPublicAsset } from '../../data/assetPaths';
 import type { ProjectCaseStudy, ProjectItem } from '../../data/cvData';
 import { setScrollLocked } from '../../state/scrollStore';
 
@@ -29,13 +30,15 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const onCloseRef = useRef(onClose);
-  const [thumbnailMissing, setThumbnailMissing] = useState(false);
+  const [thumbnailMissing, setThumbnailMissing] = useState<boolean>(() =>
+    project ? !hasPublicAsset(project.thumbnailUrl) : false
+  );
 
   onCloseRef.current = onClose;
 
   useEffect(() => {
-    setThumbnailMissing(false);
-  }, [project?.id]);
+    setThumbnailMissing(project ? !hasPublicAsset(project.thumbnailUrl) : false);
+  }, [project]);
 
   useEffect(() => {
     if (!project) return;
@@ -154,7 +157,15 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center">
+              <div className="blueprint-grid-minor relative flex h-full w-full flex-col items-center justify-center bg-canvas/95 p-6 text-center">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-3 left-3 h-3.5 w-3.5 border-t border-l border-accent-secondary/60"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-3 bottom-3 h-3.5 w-3.5 border-r border-b border-accent-secondary/60"
+                />
                 <Layers3
                   className="h-10 w-10 text-accent-secondary/75"
                   strokeWidth={1.5}

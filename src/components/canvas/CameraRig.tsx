@@ -1,9 +1,10 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { scrollState } from '../../state/scrollStore';
 import {
   createInterpolatedSceneState,
+  getStaticReducedMotionState,
   interpolateKeyframes,
 } from './sceneKeyframes';
 
@@ -13,11 +14,29 @@ interface CameraRigProps {
 }
 
 export function CameraRig({ isMobile, reducedMotion }: CameraRigProps) {
-  const { camera } = useThree();
+  const { camera, invalidate } = useThree();
   const sampleRef = useRef(createInterpolatedSceneState());
   const lookTargetRef = useRef(new THREE.Vector3(0, 0, 0));
 
+  useEffect(() => {
+    if (!reducedMotion) return;
+
+    const sample = getStaticReducedMotionState(isMobile, sampleRef.current);
+    camera.position.set(sample.cameraX, sample.cameraY, sample.cameraZ);
+    lookTargetRef.current.set(0, sample.objectOffsetY * 0.35, 0);
+    camera.lookAt(lookTargetRef.current);
+    invalidate();
+  }, [camera, isMobile, reducedMotion, invalidate]);
+
   useFrame((_, delta) => {
+    if (reducedMotion) {
+      const sample = getStaticReducedMotionState(isMobile, sampleRef.current);
+      camera.position.set(sample.cameraX, sample.cameraY, sample.cameraZ);
+      lookTargetRef.current.set(0, sample.objectOffsetY * 0.35, 0);
+      camera.lookAt(lookTargetRef.current);
+      return;
+    }
+
     const dt = Math.min(delta, 0.05);
     const sample = interpolateKeyframes(
       scrollState.progress,
@@ -25,17 +44,10 @@ export function CameraRig({ isMobile, reducedMotion }: CameraRigProps) {
       sampleRef.current
     );
 
-    const pointerInfluence = isMobile || reducedMotion ? 0 : 0.24;
+    const pointerInfluence = isMobile ? 0 : 0.24;
     const targetX = sample.cameraX + scrollState.pointer.x * pointerInfluence;
     const targetY = sample.cameraY + scrollState.pointer.y * (pointerInfluence * 0.7);
     const targetZ = sample.cameraZ;
-
-    if (reducedMotion) {
-      camera.position.set(targetX, targetY, targetZ);
-      lookTargetRef.current.set(sample.objectOffsetX * 0.25, sample.objectOffsetY * 0.4, 0);
-      camera.lookAt(lookTargetRef.current);
-      return;
-    }
 
     const damping = 5.2;
     camera.position.x = THREE.MathUtils.damp(camera.position.x, targetX, damping, dt);

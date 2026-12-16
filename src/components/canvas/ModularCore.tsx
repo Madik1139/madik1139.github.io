@@ -1,137 +1,139 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import {
+  Component,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { useGLTF } from '@react-three/drei';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { hasPublicAsset, withBase } from '../../data/assetPaths';
 import { scrollState } from '../../state/scrollStore';
+import { CORE_COLORS, createModularCorePalette } from './modularCoreFrame';
 import {
-  animateModularCoreFrame,
-  CORE_COLORS,
-  createModularCorePalette,
-  type ModularCoreNodes,
-} from './modularCoreFrame';
-import {
-  createCoreGeometries,
-  disposeCoreGeometries,
-  SHELL_CORNER_POSITIONS,
-} from './modularCoreGeometry';
+  animateGlbCoreFrame,
+  disposeGlbCoreScene,
+  prepareGlbCoreScene,
+  type PreparedGlbCore,
+} from './modularCoreGlb';
+import { ProceduralModularCore, type ModularCoreProps } from './ProceduralModularCore';
 import {
   createInterpolatedSceneState,
+  getStaticReducedMotionState,
   interpolateKeyframes,
 } from './sceneKeyframes';
 
-interface ModularCoreProps {
-  readonly isMobile: boolean;
-  readonly reducedMotion: boolean;
+const MODULAR_CORE_GLB_ASSET = 'models/modular-core.glb';
+const LOCAL_DRACO_WASM_ASSET = 'draco/draco_decoder.wasm';
+
+const HAS_GLB_MODEL = hasPublicAsset(MODULAR_CORE_GLB_ASSET);
+const GLB_MODEL_URL = withBase(MODULAR_CORE_GLB_ASSET);
+const DRACO_DECODER_CONFIG: boolean | string = hasPublicAsset(LOCAL_DRACO_WASM_ASSET)
+  ? withBase('draco/')
+  : true;
+
+interface GlbErrorBoundaryProps {
+  readonly fallback: ReactNode;
+  readonly children: ReactNode;
+}
+
+interface GlbErrorBoundaryState {
+  readonly hasError: boolean;
+}
+
+class GlbErrorBoundary extends Component<GlbErrorBoundaryProps, GlbErrorBoundaryState> {
+  public override state: GlbErrorBoundaryState = { hasError: false };
+
+  public static getDerivedStateFromError(): GlbErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  public override componentDidCatch(): void {
+    // Gracefully fall back to procedural core when GLB decoding fails.
+  }
+
+  public override render(): ReactNode {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
+
+interface GlbModularCoreProps extends ModularCoreProps {
+  readonly url: string;
 }
 
 /**
- * Procedural 3D Modular Precision Core.
- * Strictly preserves the 5-group/mesh naming contract with pivot at (0, 0, 0):
- * - Shell_Outer
- * - Layer_Frontend
- * - Layer_Logic
- * - Layer_Infra
- * - Core_Signal
+ * Loads `public/models/modular-core.glb` via `useGLTF` with Draco decoding and
+ * binds the 5 mandatory node groups (`Shell_Outer`, `Layer_Frontend`,
+ * `Layer_Logic`, `Layer_Infra`, `Core_Signal`). Falls back cleanly to the
+ * procedural geometry if the model omits any required contract node.
  */
-export function ModularCore({ isMobile, reducedMotion }: ModularCoreProps) {
+function GlbModularCore({ url, isMobile, reducedMotion }: GlbModularCoreProps) {
+  const gltf = useGLTF(url, DRACO_DECODER_CONFIG);
+  const { invalidate } = useThree();
   const rootRef = useRef<THREE.Group>(null);
-  const shellOuterRef = useRef<THREE.Group>(null);
-  const shellLeftPanelRef = useRef<THREE.Group>(null);
-  const shellRightPanelRef = useRef<THREE.Group>(null);
-  const layerFrontendRef = useRef<THREE.Group>(null);
-  const layerLogicRef = useRef<THREE.Group>(null);
-  const layerInfraRef = useRef<THREE.Group>(null);
-  const coreSignalRef = useRef<THREE.Group>(null);
   const coreLightRef = useRef<THREE.PointLight>(null);
-
-  const shellWireMatRef = useRef<THREE.LineBasicMaterial>(null);
-  const frontendSolidMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const frontendEdgeMatRef = useRef<THREE.LineBasicMaterial>(null);
-  const logicSolidMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const logicEdgeMatRef = useRef<THREE.LineBasicMaterial>(null);
-  const infraSolidMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const infraEdgeMatRef = useRef<THREE.LineBasicMaterial>(null);
-  const coreSolidMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const coreWireMatRef = useRef<THREE.LineBasicMaterial>(null);
-
   const sampleRef = useRef(createInterpolatedSceneState());
-  const nodesRef = useRef<ModularCoreNodes | null>(null);
   const palette = useMemo(() => createModularCorePalette(), []);
-  const geometries = useMemo(() => createCoreGeometries(), []);
 
-  // Shared Shell_Outer materials for uniform sceneDim & reduced draw-state churn
-  const sharedShellMaterials = useMemo(
-    () => ({
-      sideSolid: new THREE.MeshStandardMaterial({
-        color: CORE_COLORS.slateDark,
-        metalness: 0.45,
-        roughness: 0.55,
-        transparent: true,
-        opacity: 0.12,
-      }),
-      cornerRail: new THREE.MeshStandardMaterial({
-        color: CORE_COLORS.slateElevated,
-        metalness: 0.55,
-        roughness: 0.42,
-        transparent: true,
-        opacity: 1,
-      }),
-      sideEdge: new THREE.LineBasicMaterial({
-        color: CORE_COLORS.borderSlate,
-        transparent: true,
-        opacity: 0.45,
-      }),
-    }),
-    []
+  const [prepared, setPrepared] = useState<PreparedGlbCore | null>(() =>
+    prepareGlbCoreScene(gltf.scene)
   );
-
-  useLayoutEffect(() => {
-    nodesRef.current = {
-      root: rootRef.current,
-      shellOuter: shellOuterRef.current,
-      shellLeftPanel: shellLeftPanelRef.current,
-      shellRightPanel: shellRightPanelRef.current,
-      layerFrontend: layerFrontendRef.current,
-      layerLogic: layerLogicRef.current,
-      layerInfra: layerInfraRef.current,
-      coreSignal: coreSignalRef.current,
-      coreLight: coreLightRef.current,
-      shellSolidMat: sharedShellMaterials.sideSolid,
-      shellRailMat: sharedShellMaterials.cornerRail,
-      shellWireMat: shellWireMatRef.current,
-      shellSideEdgeMat: sharedShellMaterials.sideEdge,
-      frontendSolidMat: frontendSolidMatRef.current,
-      frontendEdgeMat: frontendEdgeMatRef.current,
-      logicSolidMat: logicSolidMatRef.current,
-      logicEdgeMat: logicEdgeMatRef.current,
-      infraSolidMat: infraSolidMatRef.current,
-      infraEdgeMat: infraEdgeMatRef.current,
-      coreSolidMat: coreSolidMatRef.current,
-      coreWireMat: coreWireMatRef.current,
-    };
-
-    return () => {
-      nodesRef.current = null;
-    };
-  }, [sharedShellMaterials]);
+  const lastSourceSceneRef = useRef<THREE.Object3D>(gltf.scene);
+  const disposedRef = useRef(false);
 
   useEffect(() => {
+    if (lastSourceSceneRef.current !== gltf.scene || disposedRef.current) {
+      lastSourceSceneRef.current = gltf.scene;
+      disposedRef.current = false;
+      setPrepared(prepareGlbCoreScene(gltf.scene));
+    }
+  }, [gltf.scene]);
+
+  useEffect(() => {
+    if (!prepared) return;
+    disposedRef.current = false;
     return () => {
-      disposeCoreGeometries(geometries);
-      sharedShellMaterials.sideSolid.dispose();
-      sharedShellMaterials.cornerRail.dispose();
-      sharedShellMaterials.sideEdge.dispose();
+      disposedRef.current = true;
+      disposeGlbCoreScene(prepared);
     };
-  }, [geometries, sharedShellMaterials]);
+  }, [prepared]);
+
+  useLayoutEffect(() => {
+    if (!prepared || !rootRef.current || !reducedMotion) return;
+    const staticSample = getStaticReducedMotionState(isMobile, sampleRef.current);
+    animateGlbCoreFrame(
+      rootRef.current,
+      prepared,
+      coreLightRef.current,
+      palette,
+      staticSample,
+      0,
+      0.016,
+      isMobile,
+      true
+    );
+    invalidate();
+  }, [prepared, isMobile, reducedMotion, palette, invalidate]);
 
   useFrame((state, delta) => {
-    const nodes = nodesRef.current;
-    if (!nodes) return;
+    if (!prepared || !rootRef.current) return;
 
     const dt = Math.min(delta, 0.05);
-    const sample = interpolateKeyframes(scrollState.progress, isMobile, sampleRef.current);
+    const sample = reducedMotion
+      ? getStaticReducedMotionState(isMobile, sampleRef.current)
+      : interpolateKeyframes(scrollState.progress, isMobile, sampleRef.current);
 
-    animateModularCoreFrame(
-      nodes,
+    animateGlbCoreFrame(
+      rootRef.current,
+      prepared,
+      coreLightRef.current,
       palette,
       sample,
       state.clock.getElapsedTime(),
@@ -141,189 +143,48 @@ export function ModularCore({ isMobile, reducedMotion }: ModularCoreProps) {
     );
   });
 
+  if (!prepared) {
+    return <ProceduralModularCore isMobile={isMobile} reducedMotion={reducedMotion} />;
+  }
+
   return (
     <group ref={rootRef} name="ModularCore_Root" position={[0, 0, 0]}>
-      {/* 1. Shell_Outer */}
-      <group ref={shellOuterRef} name="Shell_Outer">
-        <lineSegments geometry={geometries.shellEdges}>
-          <lineBasicMaterial
-            ref={shellWireMatRef}
-            color={CORE_COLORS.accentCyan}
-            transparent
-            opacity={0.85}
-          />
-        </lineSegments>
-
-        {SHELL_CORNER_POSITIONS.map(([x, y, z], index) => (
-          <mesh
-            key={index}
-            position={[x, y, z]}
-            geometry={geometries.shellCornerRail}
-            material={sharedShellMaterials.cornerRail}
-          />
-        ))}
-
-        <group ref={shellLeftPanelRef} position={[-1.06, 0, 0]}>
-          <mesh
-            geometry={geometries.shellPanelX}
-            material={sharedShellMaterials.sideSolid}
-          />
-          <lineSegments
-            geometry={geometries.shellPanelXEdges}
-            material={sharedShellMaterials.sideEdge}
-          />
-        </group>
-
-        <group ref={shellRightPanelRef} position={[1.06, 0, 0]}>
-          <mesh
-            geometry={geometries.shellPanelX}
-            material={sharedShellMaterials.sideSolid}
-          />
-          <lineSegments
-            geometry={geometries.shellPanelXEdges}
-            material={sharedShellMaterials.sideEdge}
-          />
-        </group>
-      </group>
-
-      {/* 2. Layer_Frontend */}
-      <group ref={layerFrontendRef} name="Layer_Frontend" position={[0, 0.56, 0]}>
-        <mesh geometry={geometries.frontendPlate}>
-          <meshStandardMaterial
-            ref={frontendSolidMatRef}
-            color={CORE_COLORS.slateBase}
-            emissive={CORE_COLORS.accentCyan}
-            emissiveIntensity={0.08}
-            metalness={0.35}
-            roughness={0.48}
-            transparent
-            opacity={0.2}
-          />
-        </mesh>
-        <lineSegments geometry={geometries.frontendPlateEdges}>
-          <lineBasicMaterial
-            ref={frontendEdgeMatRef}
-            color={CORE_COLORS.accentCyan}
-            transparent
-            opacity={0.75}
-          />
-        </lineSegments>
-        <mesh position={[0, 0.15, 0.55]} geometry={geometries.frontendBar}>
-          <meshStandardMaterial
-            color={CORE_COLORS.slateElevated}
-            emissive={CORE_COLORS.accentCyan}
-            emissiveIntensity={0.35}
-            metalness={0.5}
-            roughness={0.35}
-          />
-        </mesh>
-      </group>
-
-      {/* 3. Layer_Logic */}
-      <group ref={layerLogicRef} name="Layer_Logic" position={[0, 0, 0]}>
-        <mesh geometry={geometries.logicPlate}>
-          <meshStandardMaterial
-            ref={logicSolidMatRef}
-            color={CORE_COLORS.slateElevated}
-            emissive={CORE_COLORS.accentAmber}
-            emissiveIntensity={0.14}
-            metalness={0.48}
-            roughness={0.4}
-            transparent
-            opacity={0.2}
-          />
-        </mesh>
-        <lineSegments geometry={geometries.logicPlateEdges}>
-          <lineBasicMaterial
-            ref={logicEdgeMatRef}
-            color={CORE_COLORS.accentAmber}
-            transparent
-            opacity={0.7}
-          />
-        </lineSegments>
-        <mesh position={[0, 0, 0]} geometry={geometries.logicBus}>
-          <meshStandardMaterial
-            color={CORE_COLORS.slateDark}
-            emissive={CORE_COLORS.accentAmber}
-            emissiveIntensity={0.45}
-            metalness={0.6}
-            roughness={0.3}
-          />
-        </mesh>
-        <mesh position={[0, 0, 0]} rotation={[0, Math.PI / 2, 0]} geometry={geometries.logicBus}>
-          <meshStandardMaterial
-            color={CORE_COLORS.slateDark}
-            emissive={CORE_COLORS.accentAmber}
-            emissiveIntensity={0.45}
-            metalness={0.6}
-            roughness={0.3}
-          />
-        </mesh>
-      </group>
-
-      {/* 4. Layer_Infra */}
-      <group ref={layerInfraRef} name="Layer_Infra" position={[0, -0.58, 0]}>
-        <mesh geometry={geometries.infraBlock}>
-          <meshStandardMaterial
-            ref={infraSolidMatRef}
-            color={CORE_COLORS.slateDark}
-            emissive={CORE_COLORS.accentCyan}
-            emissiveIntensity={0.06}
-            metalness={0.55}
-            roughness={0.52}
-            transparent
-            opacity={0.2}
-          />
-        </mesh>
-        <lineSegments geometry={geometries.infraBlockEdges}>
-          <lineBasicMaterial
-            ref={infraEdgeMatRef}
-            color={CORE_COLORS.borderSlate}
-            transparent
-            opacity={0.65}
-          />
-        </lineSegments>
-        <mesh
-          position={[-0.64, -0.22, 0]}
-          geometry={geometries.infraFoot}
-          material={sharedShellMaterials.cornerRail}
-        />
-        <mesh
-          position={[0.64, -0.22, 0]}
-          geometry={geometries.infraFoot}
-          material={sharedShellMaterials.cornerRail}
-        />
-      </group>
-
-      {/* 5. Core_Signal */}
-      <group ref={coreSignalRef} name="Core_Signal" position={[0, 0, 0]}>
-        <mesh geometry={geometries.coreOcta}>
-          <meshStandardMaterial
-            ref={coreSolidMatRef}
-            color={CORE_COLORS.accentAmber}
-            emissive={CORE_COLORS.accentAmber}
-            emissiveIntensity={0.35}
-            metalness={0.25}
-            roughness={0.25}
-            toneMapped={false}
-          />
-        </mesh>
-        <lineSegments geometry={geometries.coreWireEdges}>
-          <lineBasicMaterial
-            ref={coreWireMatRef}
-            color={CORE_COLORS.accentCyan}
-            transparent
-            opacity={0.75}
-          />
-        </lineSegments>
-        <pointLight
-          ref={coreLightRef}
-          color={CORE_COLORS.accentAmber}
-          intensity={0.9}
-          distance={5.5}
-          decay={2}
-        />
-      </group>
+      <primitive object={prepared.scene} />
+      <pointLight
+        ref={coreLightRef}
+        color={CORE_COLORS.accentAmber}
+        intensity={0.9}
+        distance={5.5}
+        decay={2}
+      />
     </group>
+  );
+}
+
+/**
+ * Modular Precision Core entry component.
+ * Automatically mounts the Draco-compressed `.glb` model when
+ * `public/models/modular-core.glb` exists at build/dev time, and silently falls
+ * back to `ProceduralModularCore` with zero network 404 requests otherwise.
+ */
+export function ModularCore({ isMobile, reducedMotion }: ModularCoreProps) {
+  if (!HAS_GLB_MODEL) {
+    return <ProceduralModularCore isMobile={isMobile} reducedMotion={reducedMotion} />;
+  }
+
+  const proceduralFallback = (
+    <ProceduralModularCore isMobile={isMobile} reducedMotion={reducedMotion} />
+  );
+
+  return (
+    <GlbErrorBoundary fallback={proceduralFallback}>
+      <Suspense fallback={proceduralFallback}>
+        <GlbModularCore
+          url={GLB_MODEL_URL}
+          isMobile={isMobile}
+          reducedMotion={reducedMotion}
+        />
+      </Suspense>
+    </GlbErrorBoundary>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ChapterId, ChapterMeta } from '../../data/cvData';
+import { getPrefersReducedMotion } from '../../hooks/useReducedMotion';
 import {
   scrollState,
   scrollToTarget,
@@ -21,12 +22,8 @@ export function SectionJumpRail({ chapters }: SectionJumpRailProps) {
   }, []);
 
   const handleJump = (chapterId: ChapterId) => {
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-
     scrollToTarget(`#${chapterId}`, {
-      immediate: prefersReducedMotion,
+      immediate: getPrefersReducedMotion(),
       offset: 0,
     });
   };

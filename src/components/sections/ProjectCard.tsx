@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowUpRight, ExternalLink, FolderGit2, Layers3 } from 'lucide-react';
+import { hasPublicAsset } from '../../data/assetPaths';
 import type { ProjectItem } from '../../data/cvData';
 
 interface ProjectCardProps {
@@ -15,7 +16,13 @@ export function ProjectCard({
   onActivate,
   onInspect,
 }: ProjectCardProps) {
-  const [thumbnailMissing, setThumbnailMissing] = useState(false);
+  const [thumbnailMissing, setThumbnailMissing] = useState<boolean>(
+    () => !hasPublicAsset(project.thumbnailUrl)
+  );
+
+  useEffect(() => {
+    setThumbnailMissing(!hasPublicAsset(project.thumbnailUrl));
+  }, [project.thumbnailUrl]);
 
   const handleInspect = () => {
     onActivate(project);
@@ -52,14 +59,22 @@ export function ProjectCard({
             className="h-full w-full object-cover transition-transform duration-300 ease-mechanical group-hover:scale-[1.02]"
           />
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center">
+          <div className="blueprint-grid-minor relative flex h-full w-full flex-col items-center justify-center bg-canvas/95 p-6 text-center">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-2.5 left-2.5 h-3 w-3 border-t border-l border-accent-secondary/60"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute right-2.5 bottom-2.5 h-3 w-3 border-r border-b border-accent-secondary/60"
+            />
             <Layers3
-              className="h-9 w-9 text-accent-secondary/70 transition-colors duration-200 group-hover:text-accent-primary"
+              className="h-9 w-9 text-accent-secondary/75 transition-colors duration-200 group-hover:text-accent-primary"
               strokeWidth={1.5}
               aria-hidden="true"
             />
             <span className="mt-3 font-mono text-xs tracking-[0.14em] text-ink-primary">
-              {project.code} // PREVIEW
+              {project.code} // BLUEPRINT_PREVIEW
             </span>
             <span className="mt-1 font-mono text-[10px] text-ink-secondary">
               [TODO: Add {project.thumbnailUrl}]

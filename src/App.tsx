@@ -1,5 +1,9 @@
-import { useEffect } from 'react';
-import { SceneCanvas } from './components/canvas/SceneCanvas';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { StaticBlueprintFallback } from './components/canvas/StaticBlueprintFallback';
+import {
+  detectWebGLSupport,
+  WebGLErrorBoundary,
+} from './components/canvas/WebGLErrorBoundary';
 import { BlueprintGridBg } from './components/hud/BlueprintGridBg';
 import { SectionJumpRail } from './components/hud/SectionJumpRail';
 import { TopBar } from './components/hud/TopBar';
@@ -10,7 +14,10 @@ import { HeroSection } from './components/sections/HeroSection';
 import { ProjectsSection } from './components/sections/ProjectsSection';
 import { SkillsSection } from './components/sections/SkillsSection';
 import { cvData, type ChapterId, type ChapterMeta } from './data/cvData';
+import { useReducedMotion } from './hooks/useReducedMotion';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
+
+const SceneCanvas = lazy(() => import('./components/canvas/SceneCanvas'));
 
 function getChapter(id: ChapterId): ChapterMeta {
   const chapter = cvData.chapters.find((item) => item.id === id);
@@ -21,7 +28,10 @@ function getChapter(id: ChapterId): ChapterMeta {
 }
 
 export function App() {
-  useSmoothScroll(cvData.chapters);
+  const reducedMotion = useReducedMotion();
+  const [webglSupported] = useState<boolean>(() => detectWebGLSupport());
+
+  useSmoothScroll(cvData.chapters, reducedMotion);
 
   useEffect(() => {
     if (!cvData.meta.siteTitle.includes('[TODO:')) {
@@ -34,8 +44,16 @@ export function App() {
       {/* L0 — Blueprint Coordinate Grid */}
       <BlueprintGridBg />
 
-      {/* L1 — Single Persistent R3F 3D Canvas */}
-      <SceneCanvas />
+      {/* L1 — Single Persistent Lazy-Loaded R3F 3D Canvas + Static WebGL Fallback */}
+      {webglSupported ? (
+        <WebGLErrorBoundary fallback={<StaticBlueprintFallback />}>
+          <Suspense fallback={null}>
+            <SceneCanvas reducedMotion={reducedMotion} />
+          </Suspense>
+        </WebGLErrorBoundary>
+      ) : (
+        <StaticBlueprintFallback />
+      )}
 
       {/* L3 — Persistent HUD Top Bar & Section Jump Rail */}
       <TopBar profile={cvData.profile} chapters={cvData.chapters} />

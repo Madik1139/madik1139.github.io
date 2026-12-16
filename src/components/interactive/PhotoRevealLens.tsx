@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, TouchEvent } from 'react';
 import type { PhotoRevealConfig } from '../../data/cvData';
+import { hasPublicAsset } from '../../data/assetPaths';
 import { BlueprintPortraitFallback, RealPortraitFallback } from './PhotoFallbackVisuals';
 
 interface PhotoRevealLensProps {
@@ -30,8 +31,17 @@ export function PhotoRevealLens({ config }: PhotoRevealLensProps) {
 
   const [mode, setMode] = useState<RevealMode>('blueprint');
   const [isScanning, setIsScanning] = useState(false);
-  const [blueprintMissing, setBlueprintMissing] = useState(false);
-  const [realMissing, setRealMissing] = useState(false);
+  const [blueprintMissing, setBlueprintMissing] = useState<boolean>(
+    () => !hasPublicAsset(config.blueprintImageUrl)
+  );
+  const [realMissing, setRealMissing] = useState<boolean>(
+    () => !hasPublicAsset(config.realImageUrl)
+  );
+
+  useEffect(() => {
+    setBlueprintMissing(!hasPublicAsset(config.blueprintImageUrl));
+    setRealMissing(!hasPublicAsset(config.realImageUrl));
+  }, [config.blueprintImageUrl, config.realImageUrl]);
 
   const flushLensCoords = useCallback(() => {
     rafIdRef.current = null;

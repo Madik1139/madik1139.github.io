@@ -1,6 +1,8 @@
 import type { MouseEvent } from 'react';
 import { ArrowDown, Download, MapPin } from 'lucide-react';
+import { hasPublicAsset } from '../../data/assetPaths';
 import type { ChapterMeta, ProfileData } from '../../data/cvData';
+import { getPrefersReducedMotion } from '../../hooks/useReducedMotion';
 import { scrollToTarget } from '../../state/scrollStore';
 
 interface HeroSectionProps {
@@ -9,12 +11,11 @@ interface HeroSectionProps {
 }
 
 export function HeroSection({ chapter, profile }: HeroSectionProps) {
+  const hasResumePdf = hasPublicAsset(profile.resumePdf.url);
+
   const handleInspectProfile = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-    scrollToTarget('#about', { immediate: prefersReducedMotion, offset: 0 });
+    scrollToTarget('#about', { immediate: getPrefersReducedMotion(), offset: 0 });
   };
 
   return (
@@ -64,14 +65,27 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
               <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
             </a>
 
-            <a
-              href={profile.resumePdf.url}
-              download={profile.resumePdf.fileName}
-              className="inline-flex items-center gap-2 rounded border border-blueprint-border bg-surface/75 px-4 py-2.5 font-mono text-xs font-medium tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
-            >
-              <Download className="h-3.5 w-3.5 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />
-              <span>{profile.resumePdf.buttonLabel.toUpperCase()}</span>
-            </a>
+            {hasResumePdf ? (
+              <a
+                href={profile.resumePdf.url}
+                download={profile.resumePdf.fileName}
+                className="inline-flex items-center gap-2 rounded border border-blueprint-border bg-surface/75 px-4 py-2.5 font-mono text-xs font-medium tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+              >
+                <Download className="h-3.5 w-3.5 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />
+                <span>{profile.resumePdf.buttonLabel.toUpperCase()}</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled
+                aria-disabled="true"
+                title="Add public/assets/cv-resume.pdf to enable PDF download"
+                className="inline-flex cursor-not-allowed items-center gap-2 rounded border border-blueprint-border bg-surface/60 px-4 py-2.5 font-mono text-xs font-medium tracking-[0.1em] text-ink-secondary opacity-70"
+              >
+                <Download className="h-3.5 w-3.5 text-ink-secondary" strokeWidth={1.5} aria-hidden="true" />
+                <span>{profile.resumePdf.buttonLabel.toUpperCase()}</span>
+              </button>
+            )}
           </div>
 
           {/* Scroll Cue */}

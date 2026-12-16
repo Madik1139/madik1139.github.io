@@ -1,4 +1,5 @@
 // src/data/cvData.ts
+import { withBase } from './assetPaths';
 
 /**
  * Target layer pada objek 3D ModularCore.
@@ -148,17 +149,6 @@ export interface CVData {
   projects: ProjectItem[];
   contact: ContactData;
 }
-
-/**
- * Menjamin path aset di folder public/ tetap valid baik di dev ('/')
- * maupun saat di-deploy ke sub-path GitHub Pages ('/nama-repo/').
- */
-const withBase = (assetPath: string): string => {
-  const base = import.meta.env.BASE_URL || '/';
-  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
-  const normalizedPath = assetPath.replace(/^\/+/, '');
-  return `${normalizedBase}${normalizedPath}`;
-};
 
 export const cvData: CVData = {
   meta: {

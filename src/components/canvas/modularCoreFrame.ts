@@ -54,6 +54,30 @@ export function createModularCorePalette(): ModularCorePalette {
   };
 }
 
+function dampOrSnap(
+  current: number,
+  target: number,
+  lambda: number,
+  dt: number,
+  snap: boolean
+): number {
+  return snap ? target : THREE.MathUtils.damp(current, target, lambda, dt);
+}
+
+function lerpOrSnapColor(
+  color: THREE.Color,
+  target: THREE.Color,
+  rate: number,
+  dt: number,
+  snap: boolean
+): void {
+  if (snap) {
+    color.copy(target);
+  } else {
+    color.lerp(target, Math.min(1, dt * rate));
+  }
+}
+
 function updateLayerMaterials(
   solidMat: THREE.MeshStandardMaterial | null,
   edgeMat: THREE.LineBasicMaterial | null,
@@ -65,28 +89,32 @@ function updateLayerMaterials(
   idleEmissive: number,
   activeEmissive: number,
   dampFactor: number,
-  dt: number
+  dt: number,
+  snap: boolean
 ): void {
   if (!solidMat || !edgeMat) return;
 
-  solidMat.opacity = THREE.MathUtils.damp(
+  solidMat.opacity = dampOrSnap(
     solidMat.opacity,
     Math.max(0.14, solidOpacity),
     dampFactor,
-    dt
+    dt,
+    snap
   );
-  solidMat.emissiveIntensity = THREE.MathUtils.damp(
+  solidMat.emissiveIntensity = dampOrSnap(
     solidMat.emissiveIntensity,
     active ? activeEmissive : idleEmissive,
     8,
-    dt
+    dt,
+    snap
   );
-  edgeMat.color.lerp(active ? activeColor : idleColor, Math.min(1, dt * 8));
-  edgeMat.opacity = THREE.MathUtils.damp(
+  lerpOrSnapColor(edgeMat.color, active ? activeColor : idleColor, 8, dt, snap);
+  edgeMat.opacity = dampOrSnap(
     edgeMat.opacity,
     active ? 1.0 : Math.max(0.35, wireOpacity),
     8,
-    dt
+    dt,
+    snap
   );
 }
 
@@ -106,72 +134,73 @@ export function animateModularCoreFrame(
   const { root } = nodes;
   if (!root) return;
 
-  const dampFactor = reducedMotion ? 20 : 5.5;
+  const dampFactor = 5.5;
+  const snap = reducedMotion;
   const pointerScale = isMobile || reducedMotion ? 0 : 1;
 
   // 1. Root transform + cursor-responsive tilt
-  root.position.x = THREE.MathUtils.damp(root.position.x, sample.objectOffsetX, dampFactor, dt);
+  root.position.x = dampOrSnap(root.position.x, sample.objectOffsetX, dampFactor, dt, snap);
   const idleFloatY = reducedMotion ? 0 : Math.sin(elapsed * 1.1) * 0.04;
-  root.position.y = THREE.MathUtils.damp(
+  root.position.y = dampOrSnap(
     root.position.y,
     sample.objectOffsetY + idleFloatY,
     dampFactor,
-    dt
+    dt,
+    snap
   );
-  root.scale.setScalar(THREE.MathUtils.damp(root.scale.x, sample.objectScale, dampFactor, dt));
+  root.scale.setScalar(dampOrSnap(root.scale.x, sample.objectScale, dampFactor, dt, snap));
 
   const targetRotY =
     sample.baseRotationY +
     scrollState.pointer.x * 0.24 * pointerScale +
     (reducedMotion ? 0 : Math.sin(elapsed * 0.35) * 0.04);
   const targetRotX = sample.baseRotationX - scrollState.pointer.y * 0.16 * pointerScale;
-  root.rotation.y = THREE.MathUtils.damp(root.rotation.y, targetRotY, dampFactor, dt);
-  root.rotation.x = THREE.MathUtils.damp(root.rotation.x, targetRotX, dampFactor, dt);
+  root.rotation.y = dampOrSnap(root.rotation.y, targetRotY, dampFactor, dt, snap);
+  root.rotation.x = dampOrSnap(root.rotation.x, targetRotX, dampFactor, dt, snap);
 
   // 2. Exploded view plate separation & Shell_Outer expansion
   const explode = sample.explodeFactor;
   if (nodes.layerFrontend) {
-    nodes.layerFrontend.position.y = THREE.MathUtils.damp(
+    nodes.layerFrontend.position.y = dampOrSnap(
       nodes.layerFrontend.position.y,
       0.56 + explode * 0.62,
       dampFactor,
-      dt
+      dt,
+      snap
     );
   }
   if (nodes.layerLogic) {
-    nodes.layerLogic.position.y = THREE.MathUtils.damp(
-      nodes.layerLogic.position.y,
-      0,
-      dampFactor,
-      dt
-    );
+    nodes.layerLogic.position.y = dampOrSnap(nodes.layerLogic.position.y, 0, dampFactor, dt, snap);
   }
   if (nodes.layerInfra) {
-    nodes.layerInfra.position.y = THREE.MathUtils.damp(
+    nodes.layerInfra.position.y = dampOrSnap(
       nodes.layerInfra.position.y,
       -0.58 - explode * 0.62,
       dampFactor,
-      dt
+      dt,
+      snap
     );
   }
   if (nodes.shellOuter) {
     nodes.shellOuter.scale.setScalar(
-      THREE.MathUtils.damp(nodes.shellOuter.scale.x, 1.0 + explode * 0.14, dampFactor, dt)
+      dampOrSnap(nodes.shellOuter.scale.x, 1.0 + explode * 0.14, dampFactor, dt, snap)
     );
   }
   if (nodes.shellLeftPanel && nodes.shellRightPanel) {
     const panelOffset = 1.06 + explode * 0.42;
-    nodes.shellLeftPanel.position.x = THREE.MathUtils.damp(
+    nodes.shellLeftPanel.position.x = dampOrSnap(
       nodes.shellLeftPanel.position.x,
       -panelOffset,
       dampFactor,
-      dt
+      dt,
+      snap
     );
-    nodes.shellRightPanel.position.x = THREE.MathUtils.damp(
+    nodes.shellRightPanel.position.x = dampOrSnap(
       nodes.shellRightPanel.position.x,
       panelOffset,
       dampFactor,
-      dt
+      dt,
+      snap
     );
   }
 
@@ -180,40 +209,44 @@ export function animateModularCoreFrame(
   const wireVisibility = (0.24 + sample.wireframeBlend * 0.66) * Math.max(0.45, sample.sceneDim);
 
   if (nodes.shellSolidMat) {
-    nodes.shellSolidMat.opacity = THREE.MathUtils.damp(
+    nodes.shellSolidMat.opacity = dampOrSnap(
       nodes.shellSolidMat.opacity,
       Math.max(0.08, solidVisibility * 0.86),
       dampFactor,
-      dt
+      dt,
+      snap
     );
   }
   if (nodes.shellRailMat) {
-    nodes.shellRailMat.opacity = THREE.MathUtils.damp(
+    nodes.shellRailMat.opacity = dampOrSnap(
       nodes.shellRailMat.opacity,
       Math.max(0.28, sample.sceneDim),
       dampFactor,
-      dt
+      dt,
+      snap
     );
   }
   if (nodes.shellWireMat) {
-    nodes.shellWireMat.opacity = THREE.MathUtils.damp(
+    nodes.shellWireMat.opacity = dampOrSnap(
       nodes.shellWireMat.opacity,
       wireVisibility,
       dampFactor,
-      dt
+      dt,
+      snap
     );
   }
   if (nodes.shellSideEdgeMat) {
-    nodes.shellSideEdgeMat.opacity = THREE.MathUtils.damp(
+    nodes.shellSideEdgeMat.opacity = dampOrSnap(
       nodes.shellSideEdgeMat.opacity,
       wireVisibility * 0.65,
       dampFactor,
-      dt
+      dt,
+      snap
     );
   }
 
   // 4. Skill category hover/focus highlights
-  const highlight = scrollState.highlightedLayer;
+  const highlight = reducedMotion ? 'none' : scrollState.highlightedLayer;
   updateLayerMaterials(
     nodes.frontendSolidMat,
     nodes.frontendEdgeMat,
@@ -225,7 +258,8 @@ export function animateModularCoreFrame(
     0.08,
     0.95,
     dampFactor,
-    dt
+    dt,
+    snap
   );
   updateLayerMaterials(
     nodes.logicSolidMat,
@@ -238,7 +272,8 @@ export function animateModularCoreFrame(
     0.14,
     1.05,
     dampFactor,
-    dt
+    dt,
+    snap
   );
   updateLayerMaterials(
     nodes.infraSolidMat,
@@ -251,7 +286,8 @@ export function animateModularCoreFrame(
     0.06,
     0.95,
     dampFactor,
-    dt
+    dt,
+    snap
   );
 
   // 5. Core_Signal emissive ramp & Chapter 04 activeProjectAccent color blend
@@ -260,39 +296,49 @@ export function animateModularCoreFrame(
     .copy(palette.amber)
     .lerp(palette.projectScratch, sample.projectAccentWeight);
 
-  if (nodes.coreSignal && !reducedMotion) {
-    nodes.coreSignal.rotation.y += dt * 0.45;
-    nodes.coreSignal.rotation.z = Math.sin(elapsed * 0.65) * 0.12;
+  if (nodes.coreSignal) {
+    if (reducedMotion) {
+      nodes.coreSignal.rotation.set(0, 0.35, 0);
+    } else {
+      nodes.coreSignal.rotation.y += dt * 0.45;
+      nodes.coreSignal.rotation.z = Math.sin(elapsed * 0.65) * 0.12;
+    }
   }
   if (nodes.coreSolidMat) {
-    nodes.coreSolidMat.color.lerp(palette.blendedCore, Math.min(1, dt * 6));
-    nodes.coreSolidMat.emissive.lerp(palette.blendedCore, Math.min(1, dt * 6));
-    nodes.coreSolidMat.emissiveIntensity = THREE.MathUtils.damp(
+    lerpOrSnapColor(nodes.coreSolidMat.color, palette.blendedCore, 6, dt, snap);
+    lerpOrSnapColor(nodes.coreSolidMat.emissive, palette.blendedCore, 6, dt, snap);
+    nodes.coreSolidMat.emissiveIntensity = dampOrSnap(
       nodes.coreSolidMat.emissiveIntensity,
       sample.coreEmissive * Math.max(0.65, sample.sceneDim),
       dampFactor,
-      dt
+      dt,
+      snap
     );
   }
   if (nodes.coreWireMat) {
-    nodes.coreWireMat.color.lerp(
+    lerpOrSnapColor(
+      nodes.coreWireMat.color,
       sample.projectAccentWeight > 0.2 ? palette.blendedCore : palette.cyan,
-      Math.min(1, dt * 6)
+      6,
+      dt,
+      snap
     );
-    nodes.coreWireMat.opacity = THREE.MathUtils.damp(
+    nodes.coreWireMat.opacity = dampOrSnap(
       nodes.coreWireMat.opacity,
       (0.5 + sample.wireframeBlend * 0.35) * Math.max(0.5, sample.sceneDim),
       dampFactor,
-      dt
+      dt,
+      snap
     );
   }
   if (nodes.coreLight) {
-    nodes.coreLight.color.lerp(palette.blendedCore, Math.min(1, dt * 6));
-    nodes.coreLight.intensity = THREE.MathUtils.damp(
+    lerpOrSnapColor(nodes.coreLight.color, palette.blendedCore, 6, dt, snap);
+    nodes.coreLight.intensity = dampOrSnap(
       nodes.coreLight.intensity,
       sample.coreEmissive * 2.1 * sample.sceneDim,
       dampFactor,
-      dt
+      dt,
+      snap
     );
   }
 }

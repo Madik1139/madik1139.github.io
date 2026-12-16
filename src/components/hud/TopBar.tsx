@@ -1,6 +1,8 @@
 import type { MouseEvent } from 'react';
 import { Download } from 'lucide-react';
+import { hasPublicAsset } from '../../data/assetPaths';
 import type { ChapterId, ChapterMeta, ProfileData } from '../../data/cvData';
+import { getPrefersReducedMotion } from '../../hooks/useReducedMotion';
 import { scrollToTarget } from '../../state/scrollStore';
 
 interface TopBarProps {
@@ -16,13 +18,11 @@ const AVAILABILITY_DOT_COLOR: Record<ProfileData['availability']['state'], strin
 
 export function TopBar({ profile, chapters }: TopBarProps) {
   const dotClass = AVAILABILITY_DOT_COLOR[profile.availability.state];
+  const hasResumePdf = hasPublicAsset(profile.resumePdf.url);
 
   const handleAnchorClick = (event: MouseEvent<HTMLAnchorElement>, chapterId: ChapterId) => {
     event.preventDefault();
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-    scrollToTarget(`#${chapterId}`, { immediate: prefersReducedMotion, offset: 0 });
+    scrollToTarget(`#${chapterId}`, { immediate: getPrefersReducedMotion(), offset: 0 });
   };
 
   return (
@@ -69,14 +69,27 @@ export function TopBar({ profile, chapters }: TopBarProps) {
             </span>
           </div>
 
-          <a
-            href={profile.resumePdf.url}
-            download={profile.resumePdf.fileName}
-            className="inline-flex items-center gap-2 rounded border border-accent-primary bg-accent-primary px-3 py-1.5 font-mono text-xs font-semibold tracking-[0.08em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:px-3.5"
-          >
-            <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-            <span>{profile.resumePdf.buttonLabel}</span>
-          </a>
+          {hasResumePdf ? (
+            <a
+              href={profile.resumePdf.url}
+              download={profile.resumePdf.fileName}
+              className="inline-flex items-center gap-2 rounded border border-accent-primary bg-accent-primary px-3 py-1.5 font-mono text-xs font-semibold tracking-[0.08em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:px-3.5"
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              <span>{profile.resumePdf.buttonLabel}</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              title="Add public/assets/cv-resume.pdf to enable PDF download"
+              className="inline-flex cursor-not-allowed items-center gap-2 rounded border border-blueprint-border bg-surface/80 px-3 py-1.5 font-mono text-xs font-semibold tracking-[0.08em] text-ink-secondary opacity-70 sm:px-3.5"
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              <span>{profile.resumePdf.buttonLabel}</span>
+            </button>
+          )}
         </div>
       </div>
 

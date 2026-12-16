@@ -129,6 +129,31 @@ export function createInterpolatedSceneState(): InterpolatedSceneState {
   };
 }
 
+/**
+ * Composed static pose used when `prefers-reduced-motion: reduce` is active.
+ * Freezes scroll-driven camera motion and exploded-view transitions into a
+ * calm, high-contrast architectural silhouette behind the CV text.
+ */
+export function getStaticReducedMotionState(
+  isMobile: boolean,
+  out: InterpolatedSceneState = createInterpolatedSceneState()
+): InterpolatedSceneState {
+  out.cameraX = 0;
+  out.cameraY = isMobile ? 0.25 : 0.35;
+  out.cameraZ = isMobile ? 6.6 : 5.4;
+  out.objectOffsetX = 0;
+  out.objectOffsetY = isMobile ? 0.1 : 0;
+  out.explodeFactor = 0.08;
+  out.wireframeBlend = 0.22;
+  out.coreEmissive = 1.15;
+  out.baseRotationY = 0.58;
+  out.baseRotationX = 0.18;
+  out.sceneDim = isMobile ? 0.62 : 0.85;
+  out.objectScale = isMobile ? 0.68 : 1.0;
+  out.projectAccentWeight = 0;
+  return out;
+}
+
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { ArrowUp, Check, Copy, Github, Globe, Linkedin, Mail } from 'lucide-react';
 import type { ChapterMeta, ContactData, ContactLink } from '../../data/cvData';
+import { getPrefersReducedMotion } from '../../hooks/useReducedMotion';
 import { scrollToTarget } from '../../state/scrollStore';
 import { ChapterHeader } from './ChapterHeader';
 
@@ -79,10 +80,7 @@ export function ContactSection({ chapter, contact, lastUpdated }: ContactSection
 
   const handleBackToTop = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-    scrollToTarget('#hero', { immediate: prefersReducedMotion, offset: 0 });
+    scrollToTarget('#hero', { immediate: getPrefersReducedMotion(), offset: 0 });
   };
 
   return (
@@ -117,7 +115,7 @@ export function ContactSection({ chapter, contact, lastUpdated }: ContactSection
 
             {/* Primary Email Bar with One-Click Copy */}
             <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-              <div className="flex items-center justify-center rounded border border-blueprint-border bg-surface px-4 py-2.5 font-mono text-xs text-ink-primary sm:text-sm">
+              <div className="flex max-w-full items-center justify-center break-all rounded border border-blueprint-border bg-surface px-4 py-2.5 font-mono text-xs text-ink-primary sm:text-sm">
                 {contact.email}
               </div>
 

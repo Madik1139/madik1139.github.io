@@ -94,17 +94,20 @@ function resolveActiveChapter(
  * Synchronizes Lenis smooth scroll with GSAP ScrollTrigger and writes
  * 60fps scroll progress + normalized pointer coordinates into scrollStore
  * without triggering React re-renders.
+ *
+ * When `reducedMotion` is true, Lenis smooth scroll and pointer parallax
+ * are disabled while native scroll still updates active chapter HUD state.
  */
-export function useSmoothScroll(chapters: readonly ChapterMeta[]): void {
+export function useSmoothScroll(
+  chapters: readonly ChapterMeta[],
+  reducedMotion: boolean
+): void {
   useEffect(() => {
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let prefersReducedMotion = motionQuery.matches;
-
     let lenis: Lenis | null = null;
     let tickerCallback: ((time: number) => void) | null = null;
 
     const setupLenis = () => {
-      if (prefersReducedMotion || lenis) return;
+      if (reducedMotion || lenis) return;
 
       const instance = new Lenis({
         duration: 1.15,
@@ -168,7 +171,12 @@ export function useSmoothScroll(chapters: readonly ChapterMeta[]): void {
       registerScrollLockHandler(null);
     };
 
-    setupLenis();
+    if (reducedMotion) {
+      scrollState.pointer.x = 0;
+      scrollState.pointer.y = 0;
+    } else {
+      setupLenis();
+    }
 
     const anchors: ChapterAnchor[] = [];
     chapters.forEach((chapter, index) => {
@@ -260,7 +268,7 @@ export function useSmoothScroll(chapters: readonly ChapterMeta[]): void {
     });
 
     const handlePointerMove = (event: PointerEvent) => {
-      if (prefersReducedMotion || event.pointerType !== 'mouse') return;
+      if (reducedMotion || event.pointerType !== 'mouse') return;
       const nx = (event.clientX / window.innerWidth) * 2 - 1;
       const ny = -((event.clientY / window.innerHeight) * 2 - 1);
       scrollState.pointer.x = Math.max(-1, Math.min(1, nx));
@@ -272,21 +280,8 @@ export function useSmoothScroll(chapters: readonly ChapterMeta[]): void {
       scrollState.pointer.y = 0;
     };
 
-    const handleMotionChange = (event: MediaQueryListEvent) => {
-      prefersReducedMotion = event.matches;
-      if (prefersReducedMotion) {
-        scrollState.pointer.x = 0;
-        scrollState.pointer.y = 0;
-        teardownLenis();
-      } else {
-        setupLenis();
-      }
-      ScrollTrigger.refresh();
-    };
-
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     document.addEventListener('pointerleave', handlePointerLeave);
-    motionQuery.addEventListener('change', handleMotionChange);
 
     // Refresh anchors when main content height shifts (e.g. Experience accordion expand/collapse)
     const mainElement = document.querySelector('main');
@@ -345,9 +340,8 @@ export function useSmoothScroll(chapters: readonly ChapterMeta[]): void {
       resizeObserver?.disconnect();
       window.removeEventListener('pointermove', handlePointerMove);
       document.removeEventListener('pointerleave', handlePointerLeave);
-      motionQuery.removeEventListener('change', handleMotionChange);
       ctx.revert();
       teardownLenis();
     };
-  }, [chapters]);
+  }, [chapters, reducedMotion]);
 }
