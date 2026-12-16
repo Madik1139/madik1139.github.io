@@ -139,11 +139,12 @@ export function animateModularCoreFrame(
 
   const dampFactor = 5.5;
   const snap = reducedMotion;
-  const pointerScale = isMobile || reducedMotion ? 0 : 1;
+  const isSandbox = scrollState.sandbox.active;
+  const pointerScale = isMobile || reducedMotion || isSandbox ? 0 : 1;
 
-  // 1. Root transform + cursor-responsive tilt
+  // 1. Root transform + cursor-responsive tilt (paused during manual Sandbox inspection)
   root.position.x = dampOrSnap(root.position.x, sample.objectOffsetX, dampFactor, dt, snap);
-  const idleFloatY = reducedMotion ? 0 : Math.sin(elapsed * 1.1) * 0.04;
+  const idleFloatY = reducedMotion || isSandbox ? 0 : Math.sin(elapsed * 1.1) * 0.04;
   root.position.y = dampOrSnap(
     root.position.y,
     sample.objectOffsetY + idleFloatY,
@@ -156,7 +157,7 @@ export function animateModularCoreFrame(
   const targetRotY =
     sample.baseRotationY +
     scrollState.pointer.x * 0.24 * pointerScale +
-    (reducedMotion ? 0 : Math.sin(elapsed * 0.35) * 0.04);
+    (reducedMotion || isSandbox ? 0 : Math.sin(elapsed * 0.35) * 0.04);
   const targetRotX = sample.baseRotationX - scrollState.pointer.y * 0.16 * pointerScale;
   root.rotation.y = dampOrSnap(root.rotation.y, targetRotY, dampFactor, dt, snap);
   root.rotation.x = dampOrSnap(root.rotation.x, targetRotX, dampFactor, dt, snap);
@@ -207,15 +208,21 @@ export function animateModularCoreFrame(
     );
   }
 
-  // 3. Pure wireframe (Ch 00) -> Matte dark slate solid (Ch 01-05) blend
+  // 3. Pure wireframe (Ch 00 / Sandbox WIREFRAME) -> Matte dark slate solid blend
+  const sandboxHighlight = isSandbox ? scrollState.sandbox.highlightedLayer : 'all';
+  const isSandboxCoreFocused = isSandbox && sandboxHighlight === 'core';
+  const isSandboxPlateFocused =
+    isSandbox && sandboxHighlight !== 'all' && sandboxHighlight !== 'core';
+
   const solidFactor = 1 - sample.wireframeBlend;
   const solidVisibility = (0.06 + solidFactor * 0.88) * sample.sceneDim;
   const wireVisibility = (0.42 + sample.wireframeBlend * 0.48) * Math.max(0.55, sample.sceneDim);
+  const shellFocusScale = isSandboxCoreFocused ? 0.42 : 1.0;
 
   if (nodes.shellSolidMat) {
     nodes.shellSolidMat.opacity = dampOrSnap(
       nodes.shellSolidMat.opacity,
-      (0.03 + solidFactor * 0.35) * sample.sceneDim,
+      (0.03 + solidFactor * 0.35) * sample.sceneDim * shellFocusScale,
       dampFactor,
       dt,
       snap
@@ -224,7 +231,7 @@ export function animateModularCoreFrame(
   if (nodes.shellRailMat) {
     nodes.shellRailMat.opacity = dampOrSnap(
       nodes.shellRailMat.opacity,
-      (0.08 + solidFactor * 0.84) * sample.sceneDim,
+      (0.08 + solidFactor * 0.84) * sample.sceneDim * shellFocusScale,
       dampFactor,
       dt,
       snap
@@ -233,7 +240,7 @@ export function animateModularCoreFrame(
   if (nodes.shellWireMat) {
     nodes.shellWireMat.opacity = dampOrSnap(
       nodes.shellWireMat.opacity,
-      wireVisibility,
+      wireVisibility * (isSandboxCoreFocused ? 0.45 : 1.0),
       dampFactor,
       dt,
       snap
@@ -242,25 +249,44 @@ export function animateModularCoreFrame(
   if (nodes.shellSideEdgeMat) {
     nodes.shellSideEdgeMat.opacity = dampOrSnap(
       nodes.shellSideEdgeMat.opacity,
-      wireVisibility * 0.72,
+      wireVisibility * 0.72 * (isSandboxCoreFocused ? 0.45 : 1.0),
       dampFactor,
       dt,
       snap
     );
   }
 
-  // 4. Skill category hover/focus highlights (restrained emissive to preserve 3D shading & text contrast)
-  const highlight = reducedMotion ? 'none' : scrollState.highlightedLayer;
+  // 4. Skill category hover/focus & Sandbox layer highlights
+  const activeHighlight = isSandbox
+    ? sandboxHighlight
+    : reducedMotion
+      ? 'none'
+      : scrollState.highlightedLayer;
+  const frontendActive = activeHighlight === 'frontend';
+  const logicActive = activeHighlight === 'logic';
+  const infraActive = activeHighlight === 'infra';
+
+  const dimPlateSolid = (active: boolean): number => {
+    if (isSandboxCoreFocused) return solidVisibility * 0.34;
+    if (isSandboxPlateFocused && !active) return solidVisibility * 0.5;
+    return solidVisibility;
+  };
+  const dimPlateWire = (active: boolean): number => {
+    if (isSandboxCoreFocused) return wireVisibility * 0.4;
+    if (isSandboxPlateFocused && !active) return wireVisibility * 0.55;
+    return wireVisibility;
+  };
+
   updateLayerMaterials(
     nodes.frontendSolidMat,
     nodes.frontendEdgeMat,
-    highlight === 'frontend',
+    frontendActive,
     palette.cyan,
     palette.slateBorder,
-    solidVisibility,
-    wireVisibility,
+    dimPlateSolid(frontendActive),
+    dimPlateWire(frontendActive),
     0.025 * solidFactor,
-    0.42,
+    isSandbox ? 0.56 : 0.42,
     dampFactor,
     dt,
     snap
@@ -268,14 +294,14 @@ export function animateModularCoreFrame(
   if (nodes.frontendBarMat) {
     nodes.frontendBarMat.opacity = dampOrSnap(
       nodes.frontendBarMat.opacity,
-      (0.1 + solidFactor * 0.85) * sample.sceneDim,
+      (0.1 + solidFactor * 0.85) * sample.sceneDim * (isSandboxCoreFocused ? 0.36 : isSandboxPlateFocused && !frontendActive ? 0.52 : 1),
       dampFactor,
       dt,
       snap
     );
     nodes.frontendBarMat.emissiveIntensity = dampOrSnap(
       nodes.frontendBarMat.emissiveIntensity,
-      highlight === 'frontend' ? 0.55 : 0.06 * solidFactor + 0.02,
+      frontendActive ? 0.62 : 0.06 * solidFactor + 0.02,
       8,
       dt,
       snap
@@ -284,13 +310,13 @@ export function animateModularCoreFrame(
   updateLayerMaterials(
     nodes.logicSolidMat,
     nodes.logicEdgeMat,
-    highlight === 'logic',
+    logicActive,
     palette.amber,
     palette.slateBorder,
-    solidVisibility,
-    wireVisibility,
+    dimPlateSolid(logicActive),
+    dimPlateWire(logicActive),
     0.03 * solidFactor,
-    0.48,
+    isSandbox ? 0.6 : 0.48,
     dampFactor,
     dt,
     snap
@@ -298,13 +324,13 @@ export function animateModularCoreFrame(
   updateLayerMaterials(
     nodes.infraSolidMat,
     nodes.infraEdgeMat,
-    highlight === 'infra',
+    infraActive,
     palette.cyan,
     palette.slateBorder,
-    solidVisibility,
-    wireVisibility,
+    dimPlateSolid(infraActive),
+    dimPlateWire(infraActive),
     0.025 * solidFactor,
-    0.42,
+    isSandbox ? 0.56 : 0.42,
     dampFactor,
     dt,
     snap
@@ -316,11 +342,17 @@ export function animateModularCoreFrame(
     .copy(palette.amber)
     .lerp(palette.projectScratch, sample.projectAccentWeight);
 
+  const effectiveCoreEmissive = isSandboxCoreFocused
+    ? 2.45
+    : isSandboxPlateFocused
+      ? sample.coreEmissive * 0.65
+      : sample.coreEmissive;
+
   if (nodes.coreSignal) {
     if (reducedMotion) {
       nodes.coreSignal.rotation.set(0, 0.35, 0);
     } else {
-      nodes.coreSignal.rotation.y += dt * 0.45;
+      nodes.coreSignal.rotation.y += dt * (isSandboxCoreFocused ? 0.85 : 0.45);
       nodes.coreSignal.rotation.z = Math.sin(elapsed * 0.65) * 0.12;
     }
   }
@@ -329,14 +361,14 @@ export function animateModularCoreFrame(
     lerpOrSnapColor(nodes.coreSolidMat.emissive, palette.blendedCore, 6, dt, snap);
     nodes.coreSolidMat.opacity = dampOrSnap(
       nodes.coreSolidMat.opacity,
-      (0.24 + solidFactor * 0.76) * Math.max(0.55, sample.sceneDim),
+      isSandboxCoreFocused ? 1.0 : (0.24 + solidFactor * 0.76) * Math.max(0.55, sample.sceneDim),
       dampFactor,
       dt,
       snap
     );
     nodes.coreSolidMat.emissiveIntensity = dampOrSnap(
       nodes.coreSolidMat.emissiveIntensity,
-      sample.coreEmissive * Math.max(0.6, sample.sceneDim),
+      effectiveCoreEmissive * Math.max(0.6, sample.sceneDim),
       dampFactor,
       dt,
       snap
@@ -345,14 +377,20 @@ export function animateModularCoreFrame(
   if (nodes.coreWireMat) {
     lerpOrSnapColor(
       nodes.coreWireMat.color,
-      sample.projectAccentWeight > 0.2 ? palette.blendedCore : palette.cyan,
+      isSandboxCoreFocused
+        ? palette.amber
+        : sample.projectAccentWeight > 0.2
+          ? palette.blendedCore
+          : palette.cyan,
       6,
       dt,
       snap
     );
     nodes.coreWireMat.opacity = dampOrSnap(
       nodes.coreWireMat.opacity,
-      (0.5 + sample.wireframeBlend * 0.35) * Math.max(0.5, sample.sceneDim),
+      isSandboxCoreFocused
+        ? 1.0
+        : (0.5 + sample.wireframeBlend * 0.35) * Math.max(0.5, sample.sceneDim),
       dampFactor,
       dt,
       snap
@@ -362,7 +400,7 @@ export function animateModularCoreFrame(
     lerpOrSnapColor(nodes.coreLight.color, palette.blendedCore, 6, dt, snap);
     nodes.coreLight.intensity = dampOrSnap(
       nodes.coreLight.intensity,
-      sample.coreEmissive * 1.4 * sample.sceneDim,
+      effectiveCoreEmissive * 1.4 * sample.sceneDim,
       dampFactor,
       dt,
       snap

@@ -122,7 +122,7 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
               </div>
               <div>
                 <span className="block text-ink-secondary/85">CHAPTERS</span>
-                <span className="tabular-nums-strict text-ink-primary">00 — 05</span>
+                <span className="tabular-nums-strict text-ink-primary">00 — 06</span>
               </div>
               <div>
                 <span className="block text-ink-secondary/85">MODE</span>

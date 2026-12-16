@@ -243,11 +243,12 @@ export function animateGlbCoreFrame(
 ): void {
   const dampFactor = 5.5;
   const snap = reducedMotion;
-  const pointerScale = isMobile || reducedMotion ? 0 : 1;
+  const isSandbox = scrollState.sandbox.active;
+  const pointerScale = isMobile || reducedMotion || isSandbox ? 0 : 1;
 
-  // 1. Root transform + subtle cursor tilt
+  // 1. Root transform + subtle cursor tilt (paused during manual Sandbox inspection)
   root.position.x = dampOrSnap(root.position.x, sample.objectOffsetX, dampFactor, dt, snap);
-  const idleFloatY = reducedMotion ? 0 : Math.sin(elapsed * 1.1) * 0.04;
+  const idleFloatY = reducedMotion || isSandbox ? 0 : Math.sin(elapsed * 1.1) * 0.04;
   root.position.y = dampOrSnap(
     root.position.y,
     sample.objectOffsetY + idleFloatY,
@@ -260,7 +261,7 @@ export function animateGlbCoreFrame(
   const targetRotY =
     sample.baseRotationY +
     scrollState.pointer.x * 0.24 * pointerScale +
-    (reducedMotion ? 0 : Math.sin(elapsed * 0.35) * 0.04);
+    (reducedMotion || isSandbox ? 0 : Math.sin(elapsed * 0.35) * 0.04);
   const targetRotX = sample.baseRotationX - scrollState.pointer.y * 0.16 * pointerScale;
   root.rotation.y = dampOrSnap(root.rotation.y, targetRotY, dampFactor, dt, snap);
   root.rotation.x = dampOrSnap(root.rotation.x, targetRotX, dampFactor, dt, snap);
@@ -315,14 +316,20 @@ export function animateGlbCoreFrame(
   );
 
   // 3. Smooth EdgesGeometry wireframe -> matte solid blend on Shell_Outer & plates
+  const sandboxHighlight = isSandbox ? scrollState.sandbox.highlightedLayer : 'all';
+  const isSandboxCoreFocused = isSandbox && sandboxHighlight === 'core';
+  const isSandboxPlateFocused =
+    isSandbox && sandboxHighlight !== 'all' && sandboxHighlight !== 'core';
+
   const solidFactor = 1 - sample.wireframeBlend;
   const solidVisibility = (0.06 + solidFactor * 0.88) * sample.sceneDim;
   const wireVisibility = (0.42 + sample.wireframeBlend * 0.48) * Math.max(0.55, sample.sceneDim);
+  const shellFocusScale = isSandboxCoreFocused ? 0.42 : 1.0;
 
   for (const mat of prepared.shellMaterials) {
     mat.opacity = dampOrSnap(
       mat.opacity,
-      (0.04 + solidFactor * 0.48) * sample.sceneDim,
+      (0.04 + solidFactor * 0.48) * sample.sceneDim * shellFocusScale,
       dampFactor,
       dt,
       snap
@@ -337,24 +344,43 @@ export function animateGlbCoreFrame(
   }
   prepared.shellEdgeMat.opacity = dampOrSnap(
     prepared.shellEdgeMat.opacity,
-    wireVisibility,
+    wireVisibility * (isSandboxCoreFocused ? 0.45 : 1.0),
     dampFactor,
     dt,
     snap
   );
 
-  // 4. Skill category hover/focus highlights
-  const highlight = reducedMotion ? 'none' : scrollState.highlightedLayer;
+  // 4. Skill category hover/focus & Sandbox layer highlights
+  const activeHighlight = isSandbox
+    ? sandboxHighlight
+    : reducedMotion
+      ? 'none'
+      : scrollState.highlightedLayer;
+  const frontendActive = activeHighlight === 'frontend';
+  const logicActive = activeHighlight === 'logic';
+  const infraActive = activeHighlight === 'infra';
+
+  const dimPlateSolid = (active: boolean): number => {
+    if (isSandboxCoreFocused) return solidVisibility * 0.34;
+    if (isSandboxPlateFocused && !active) return solidVisibility * 0.5;
+    return solidVisibility;
+  };
+  const dimPlateWire = (active: boolean): number => {
+    if (isSandboxCoreFocused) return wireVisibility * 0.4;
+    if (isSandboxPlateFocused && !active) return wireVisibility * 0.55;
+    return wireVisibility;
+  };
+
   animateGlbLayerMaterials(
     prepared.frontendMaterials,
     prepared.frontendEdgeMat,
-    highlight === 'frontend',
+    frontendActive,
     palette.cyan,
     palette.slateBorder,
-    solidVisibility,
-    wireVisibility,
+    dimPlateSolid(frontendActive),
+    dimPlateWire(frontendActive),
     0.025 * solidFactor,
-    0.42,
+    isSandbox ? 0.56 : 0.42,
     dampFactor,
     dt,
     snap
@@ -362,13 +388,13 @@ export function animateGlbCoreFrame(
   animateGlbLayerMaterials(
     prepared.logicMaterials,
     prepared.logicEdgeMat,
-    highlight === 'logic',
+    logicActive,
     palette.amber,
     palette.slateBorder,
-    solidVisibility,
-    wireVisibility,
+    dimPlateSolid(logicActive),
+    dimPlateWire(logicActive),
     0.03 * solidFactor,
-    0.48,
+    isSandbox ? 0.6 : 0.48,
     dampFactor,
     dt,
     snap
@@ -376,13 +402,13 @@ export function animateGlbCoreFrame(
   animateGlbLayerMaterials(
     prepared.infraMaterials,
     prepared.infraEdgeMat,
-    highlight === 'infra',
+    infraActive,
     palette.cyan,
     palette.slateBorder,
-    solidVisibility,
-    wireVisibility,
+    dimPlateSolid(infraActive),
+    dimPlateWire(infraActive),
     0.025 * solidFactor,
-    0.42,
+    isSandbox ? 0.56 : 0.42,
     dampFactor,
     dt,
     snap
@@ -394,10 +420,16 @@ export function animateGlbCoreFrame(
     .copy(palette.amber)
     .lerp(palette.projectScratch, sample.projectAccentWeight);
 
+  const effectiveCoreEmissive = isSandboxCoreFocused
+    ? 2.45
+    : isSandboxPlateFocused
+      ? sample.coreEmissive * 0.65
+      : sample.coreEmissive;
+
   if (reducedMotion) {
     prepared.coreSignal.rotation.set(0, 0.35, 0);
   } else {
-    prepared.coreSignal.rotation.y += dt * 0.45;
+    prepared.coreSignal.rotation.y += dt * (isSandboxCoreFocused ? 0.85 : 0.45);
     prepared.coreSignal.rotation.z = Math.sin(elapsed * 0.65) * 0.12;
   }
 
@@ -406,14 +438,14 @@ export function animateGlbCoreFrame(
     lerpOrSnapColor(mat.emissive, palette.blendedCore, 6, dt, snap);
     mat.opacity = dampOrSnap(
       mat.opacity,
-      (0.24 + solidFactor * 0.76) * Math.max(0.55, sample.sceneDim),
+      isSandboxCoreFocused ? 1.0 : (0.24 + solidFactor * 0.76) * Math.max(0.55, sample.sceneDim),
       dampFactor,
       dt,
       snap
     );
     mat.emissiveIntensity = dampOrSnap(
       mat.emissiveIntensity,
-      sample.coreEmissive * Math.max(0.6, sample.sceneDim),
+      effectiveCoreEmissive * Math.max(0.6, sample.sceneDim),
       dampFactor,
       dt,
       snap
@@ -421,14 +453,20 @@ export function animateGlbCoreFrame(
   }
   lerpOrSnapColor(
     prepared.coreEdgeMat.color,
-    sample.projectAccentWeight > 0.2 ? palette.blendedCore : palette.cyan,
+    isSandboxCoreFocused
+      ? palette.amber
+      : sample.projectAccentWeight > 0.2
+        ? palette.blendedCore
+        : palette.cyan,
     6,
     dt,
     snap
   );
   prepared.coreEdgeMat.opacity = dampOrSnap(
     prepared.coreEdgeMat.opacity,
-    (0.5 + sample.wireframeBlend * 0.35) * Math.max(0.5, sample.sceneDim),
+    isSandboxCoreFocused
+      ? 1.0
+      : (0.5 + sample.wireframeBlend * 0.35) * Math.max(0.5, sample.sceneDim),
     dampFactor,
     dt,
     snap
@@ -438,7 +476,7 @@ export function animateGlbCoreFrame(
     lerpOrSnapColor(coreLight.color, palette.blendedCore, 6, dt, snap);
     coreLight.intensity = dampOrSnap(
       coreLight.intensity,
-      sample.coreEmissive * 2.1 * sample.sceneDim,
+      effectiveCoreEmissive * 2.1 * sample.sceneDim,
       dampFactor,
       dt,
       snap

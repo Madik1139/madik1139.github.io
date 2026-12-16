@@ -47,27 +47,29 @@ madik1139.github.io/
 │   │   │   ├── modularCoreGeometry.ts    # Factory & disposal geometri prosedural + EdgesGeometry
 │   │   │   ├── modularCoreFrame.ts       # Per-frame imperative animation & material blending
 │   │   │   ├── modularCoreGlb.ts         # Loader, validasi 5-node, dan EdgesGeometry overlay GLB
-│   │   │   ├── CameraRig.tsx             # Interpolasi kamera & parallax kursor via useFrame
-│   │   │   ├── sceneKeyframes.ts         # Tabel keyframe kamera & exploded view (0.0 -> 1.0)
+│   │   │   ├── CameraRig.tsx             # Interpolasi kamera scroll + handoff OrbitControls di Bab 06
+│   │   │   ├── sceneKeyframes.ts         # Tabel keyframe kamera, exploded view, dan pose Sandbox (0.0 -> 1.0)
 │   │   │   ├── StaticBlueprintFallback.tsx # SVG statis fallback bila WebGL tidak tersedia
 │   │   │   └── WebGLErrorBoundary.tsx    # ErrorBoundary + probe dukungan WebGL
 │   │   ├── hud/
 │   │   │   ├── TopBar.tsx          # Header sticky + tombol Download PDF + mobile chapter strip
-│   │   │   ├── SectionJumpRail.tsx # Navigasi vertikal 00–05
+│   │   │   ├── SectionJumpRail.tsx # Navigasi vertikal 00–06
 │   │   │   └── BlueprintGridBg.tsx # Lapisan L0 slow parallax 0.25x grid & watermark nomor bab
 │   │   ├── interactive/
 │   │   │   ├── PhotoRevealLens.tsx     # Efek kursor clip-path + touch-pan-y drag + toggle
 │   │   │   ├── PhotoFallbackVisuals.tsx # SVG fallback portrait blueprint & live optical
 │   │   │   └── ProjectModal.tsx        # Modal studi kasus proyek (createPortal -> document.body)
 │   │   └── sections/
-│   │       ├── ChapterHeader.tsx   # Header standar tiap babak (00 // ... -> 05 // ...)
+│   │       ├── ChapterHeader.tsx   # Header standar tiap babak (00 // ... -> 06 // ...)
 │   │       ├── HeroSection.tsx     # Bab 00
 │   │       ├── AboutSection.tsx    # Bab 01
 │   │       ├── SkillsSection.tsx   # Bab 02
 │   │       ├── ExperienceSection.tsx # Bab 03 (dengan garis progres timeline dinamis)
 │   │       ├── ProjectCard.tsx     # Kartu proyek individual
 │   │       ├── ProjectsSection.tsx # Bab 04 (pinned horizontal desktop / vertikal mobile)
-│   │       └── ContactSection.tsx  # Bab 05
+│   │       ├── ContactSection.tsx  # Bab 05
+│   │       ├── SandboxSection.tsx  # Bab 06 — System Diagnostic Sandbox (stage inspeksi + ScrollTrigger)
+│   │       └── SandboxControlPanel.tsx # Panel kendali SCADA (Explode, Wireframe/Solid, Layer, Reset)
 │   ├── data/
 │   │   ├── assetPaths.ts           # Helper withBase() & hasPublicAsset() berbasis virtual:public-assets
 │   │   └── cvData.ts               # Sumber kebenaran tunggal seluruh teks CV
@@ -94,28 +96,34 @@ madik1139.github.io/
 Jangan menyimpan nilai progres scroll (`0.0` hingga `1.0`) di dalam `React.useState`, karena memperbarui state React pada setiap frame guliran akan menyebabkan *jank*. Gunakan objek store mutabel di `src/state/scrollStore.ts`:
 
 ```ts
-import type { SkillHighlightLayer } from '../data/cvData';
+import type { SandboxHighlightLayer, SkillHighlightLayer } from '../data/cvData';
+
+export interface SandboxState {
+  active: boolean; // True saat pengunjung berada di Bab 06 (Diagnostic Sandbox)
+  explodeFactor: number; // 0.0 -> 1.0 kontrol manual pemisahan pelat
+  wireframe: boolean; // true = WIREFRAME, false = SOLID pada Shell_Outer
+  highlightedLayer: SandboxHighlightLayer; // 'all' | 'frontend' | 'logic' | 'infra' | 'core'
+  touchControlEnabled: boolean; // Opt-in kontrol sentuh 3D di mobile agar scroll tidak terjebak
+  wheelZoomEnabled: boolean; // Opt-in wheel zoom desktop di dalam bingkai inspeksi
+  resetToken: number; // Naik tiap tombol RESET ORIENTATION ditekan
+  zoomDeltaPending: number; // Delta zoom terbatas yang dikonsumsi CameraRig
+  viewportElement: HTMLElement | null; // Elemen DOM stage inspeksi untuk OrbitControls
+}
 
 export interface ScrollState {
   progress: number;                  // 0.0 -> 1.0 diupdate GSAP ScrollTrigger
-  activeChapter: number;             // 0 -> 5 (hanya ini yang memicu UI HUD)
+  activeChapter: number;             // 0 -> 6 (hanya ini yang memicu UI HUD)
   pointer: { x: number; y: number }; // Normalisasi -1..1 untuk tilt halus
   highlightedLayer: SkillHighlightLayer;
   activeProjectAccent: string;       // Warna cahaya aksen di Bab 04
+  sandbox: SandboxState;             // Override inspeksi manual Bab 06 tanpa re-render per frame
 }
-
-export const scrollState: ScrollState = {
-  progress: 0,
-  activeChapter: 0,
-  pointer: { x: 0, y: 0 },
-  highlightedLayer: 'none',
-  activeProjectAccent: '#F59E0B',
-};
 ```
 
 - `GSAP ScrollTrigger` menulis ke `scrollState.progress` secara sinkron dengan *scroll*.
 - `CameraRig.tsx` dan `ModularCore.tsx` membaca `scrollState` di dalam `useFrame()` R3F dan menerapkan interpolasi linear (`THREE.MathUtils.lerp` / `damp`) untuk transisi mulus.
-- Perubahan `activeChapter` dikirim melalui pub/sub ringan (`setActiveChapter`, `subscribeActiveChapter`), sedangkan kontrol navigasi & kunci scroll modal ditangani via `scrollToTarget`, `resolveDefaultScrollOffset`, `registerScrollToHandler`, dan `setScrollLocked`.
+- Saat `scrollState.sandbox.active` bernilai `true` (dipicu `ScrollTrigger` di `SandboxSection`), `CameraRig.tsx` menjeda override kamera berbasis scroll dan menghubungkan `@react-three/drei` `<OrbitControls>` langsung ke elemen DOM stage inspeksi (`domElement={viewportElement}`), sehingga `<Canvas>` tetap pada `z-10 pointer-events-none` tanpa konflik *z-index* maupun *scroll trap*. Saat pengguna menggulir naik meninggalkan Bab `06`, `CameraRig` mengembalikan kendali kamera dan pose `ModularCore` secara mulus ke kurva keyframe *scrollytelling*.
+- Perubahan `activeChapter` dikirim melalui pub/sub ringan (`setActiveChapter`, `subscribeActiveChapter`), sinyal diskret sandbox dikirim via `subscribeSandboxConfig` / `subscribeSandboxInvalidate` (untuk `invalidate()` saat `prefers-reduced-motion: reduce`), sedangkan kontrol navigasi & kunci scroll modal ditangani via `scrollToTarget`, `resolveDefaultScrollOffset`, `registerScrollToHandler`, dan `setScrollLocked`.
 
 #### 3.2 3D Asset & Mesh Naming Contract (`ModularCore`)
 Baik versi *placeholder* prosedural (Fase 3) maupun file `.glb` final dari Blender (Fase 4) wajib mematuhi hierarki dan nama node berikut, dengan titik pusat (*pivot*) tepat di `(0, 0, 0)`:
@@ -138,7 +146,8 @@ Digunakan di `src/components/canvas/sceneKeyframes.ts` untuk menginterpolasi ade
 | `0.42` | 02 Skills | `[0, 0.72, 6.5]` | `[0.0, -0.26]` | `1.0` | `0.0` | `1.00` |
 | `0.62` | 03 Experience | `[-0.9, 0.3, 5.0]` | `[+1.3, 0.0]` | `0.2` | `0.0` | `1.10` |
 | `0.82` | 04 Projects | `[0, -0.2, 7.2]` | `[0.0, +0.15]` | `0.0` | `0.15` | `0.70` |
-| `1.00` | 05 Contact | `[0, 0.45, 5.2]` | `[0.0, +0.72]` | `0.0` | `0.0` | `2.00` |
+| `0.94` | 05 Contact | `[0, 0.45, 5.2]` | `[0.0, +0.56]` | `0.0` | `0.0` | `2.00` |
+| `1.00` | 06 Sandbox | `[2.45, 1.35, 6.45]` | `[0.0, +0.12]` | `0.35` *(manual)* | `0.0` *(manual)* | `1.45` |
 
 #### 3.4 Data Layer (`src/data/cvData.ts`)
 Seluruh konten CV terpusat di satu file TypeScript bertipe ketat agar mudah diperbarui tanpa menyentuh kode komponen UI atau 3D. Mencakup interface: `ProfileData`, `SkillGroup` (dengan properti `meshTarget: SkillHighlightLayer`), `ExperienceItem`, `ProjectItem`, dan `ContactLink`.

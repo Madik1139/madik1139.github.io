@@ -7,13 +7,18 @@ import { withBase } from './assetPaths';
  */
 export type SkillHighlightLayer = 'none' | 'frontend' | 'logic' | 'infra';
 
+export type SandboxHighlightLayer = 'all' | 'frontend' | 'logic' | 'infra' | 'core';
+
+export type SandboxDisplayMode = 'wireframe' | 'solid';
+
 export type ChapterId =
   | 'hero'
   | 'about'
   | 'skills'
   | 'experience'
   | 'projects'
-  | 'contact';
+  | 'contact'
+  | 'sandbox';
 
 export type AvailabilityState = 'open' | 'selective' | 'unavailable';
 
@@ -136,6 +141,27 @@ export interface ContactData {
   links: ContactLink[];
 }
 
+export interface SandboxLayerOption {
+  readonly id: SandboxHighlightLayer;
+  readonly label: string;
+  readonly meshName: string;
+}
+
+export interface SandboxData {
+  readonly stageLabel: string;
+  readonly dragHintDesktop: string;
+  readonly dragHintMobileLocked: string;
+  readonly dragHintMobileActive: string;
+  readonly enableTouchLabel: string;
+  readonly disableTouchLabel: string;
+  readonly explodeLabel: string;
+  readonly modeLabel: string;
+  readonly layerLabel: string;
+  readonly resetLabel: string;
+  readonly reducedMotionNote: string;
+  readonly layerOptions: readonly SandboxLayerOption[];
+}
+
 export interface CVData {
   meta: {
     siteTitle: string;
@@ -148,6 +174,7 @@ export interface CVData {
   experiences: ExperienceItem[];
   projects: ProjectItem[];
   contact: ContactData;
+  sandbox: SandboxData;
 }
 
 export const cvData: CVData = {
@@ -205,6 +232,14 @@ export const cvData: CVData = {
       navLabel: 'Signal',
       chapterTitle: 'Open Signal',
       blueprintSubtitle: 'ESTABLISH CONNECTION',
+      scrollTarget: 0.94,
+    },
+    {
+      id: 'sandbox',
+      code: '06',
+      navLabel: 'Sandbox',
+      chapterTitle: 'System Diagnostic Sandbox',
+      blueprintSubtitle: 'MANUAL 3D CORE INSPECTOR',
       scrollTarget: 1.0,
     },
   ],
@@ -434,6 +469,27 @@ export const cvData: CVData = {
         handle: '[TODO: emailkamu@example.com]',
         url: 'mailto:[TODO: emailkamu@example.com]',
       },
+    ],
+  },
+
+  sandbox: {
+    stageLabel: 'DIAGNOSTIC_VIEWPORT // MODULAR_CORE_V1',
+    dragHintDesktop: 'DRAG TO ORBIT 360° • +/- OR SCROLL-LOCK TO ZOOM',
+    dragHintMobileLocked: 'SCROLL SAFE MODE • TAP BELOW FOR 3D TOUCH ORBIT',
+    dragHintMobileActive: '1-FINGER ORBIT • 2-FINGER PINCH ZOOM',
+    enableTouchLabel: 'ENABLE 3D TOUCH CONTROL',
+    disableTouchLabel: 'DISABLE 3D TOUCH CONTROL',
+    explodeLabel: 'EXPLODE FACTOR',
+    modeLabel: 'SHELL MODE',
+    layerLabel: 'LAYER HIGHLIGHT',
+    resetLabel: 'RESET ORIENTATION',
+    reducedMotionNote: 'REDUCED MOTION ACTIVE — STATIC ON-DEMAND RENDERING',
+    layerOptions: [
+      { id: 'all', label: 'ALL', meshName: 'ModularCore_Root' },
+      { id: 'frontend', label: 'FRONTEND', meshName: 'Layer_Frontend' },
+      { id: 'logic', label: 'LOGIC', meshName: 'Layer_Logic' },
+      { id: 'infra', label: 'INFRA', meshName: 'Layer_Infra' },
+      { id: 'core', label: 'CORE', meshName: 'Core_Signal' },
     ],
   },
 };

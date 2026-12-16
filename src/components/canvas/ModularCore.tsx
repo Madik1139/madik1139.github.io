@@ -12,7 +12,7 @@ import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { hasPublicAsset, withBase } from '../../data/assetPaths';
-import { scrollState } from '../../state/scrollStore';
+import { scrollState, subscribeSandboxInvalidate } from '../../state/scrollStore';
 import { CORE_COLORS, createModularCorePalette } from './modularCoreFrame';
 import {
   animateGlbCoreFrame,
@@ -23,6 +23,7 @@ import {
 import { ProceduralModularCore, type ModularCoreProps } from './ProceduralModularCore';
 import {
   createInterpolatedSceneState,
+  getSandboxSceneState,
   getStaticReducedMotionState,
   interpolateKeyframes,
 } from './sceneKeyframes';
@@ -122,13 +123,47 @@ function GlbModularCore({ url, viewport, reducedMotion }: GlbModularCoreProps) {
     invalidate();
   }, [prepared, viewport, reducedMotion, palette, invalidate]);
 
+  useEffect(() => {
+    if (!reducedMotion || !prepared) return;
+    return subscribeSandboxInvalidate(() => {
+      if (!rootRef.current) return;
+      const sample = scrollState.sandbox.active
+        ? getSandboxSceneState(
+            viewport,
+            scrollState.sandbox.explodeFactor,
+            scrollState.sandbox.wireframe,
+            sampleRef.current
+          )
+        : getStaticReducedMotionState(viewport, sampleRef.current);
+      animateGlbCoreFrame(
+        rootRef.current,
+        prepared,
+        coreLightRef.current,
+        palette,
+        sample,
+        0,
+        0.016,
+        viewport !== 'desktop',
+        true
+      );
+      invalidate();
+    });
+  }, [prepared, viewport, reducedMotion, palette, invalidate]);
+
   useFrame((state, delta) => {
     if (!prepared || !rootRef.current) return;
 
     const dt = Math.min(delta, 0.05);
-    const sample = reducedMotion
-      ? getStaticReducedMotionState(viewport, sampleRef.current)
-      : interpolateKeyframes(scrollState.progress, viewport, sampleRef.current);
+    const sample = scrollState.sandbox.active
+      ? getSandboxSceneState(
+          viewport,
+          scrollState.sandbox.explodeFactor,
+          scrollState.sandbox.wireframe,
+          sampleRef.current
+        )
+      : reducedMotion
+        ? getStaticReducedMotionState(viewport, sampleRef.current)
+        : interpolateKeyframes(scrollState.progress, viewport, sampleRef.current);
 
     animateGlbCoreFrame(
       rootRef.current,

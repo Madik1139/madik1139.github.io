@@ -1,11 +1,24 @@
-import type { SkillHighlightLayer } from '../data/cvData';
+import type { SandboxHighlightLayer, SkillHighlightLayer } from '../data/cvData';
+
+export interface SandboxState {
+  active: boolean; // True when visitor is inside Chapter 06 diagnostic sandbox
+  explodeFactor: number; // 0.0 -> 1.0 manual plate separation
+  wireframe: boolean; // true = WIREFRAME, false = SOLID
+  highlightedLayer: SandboxHighlightLayer; // 'all' | 'frontend' | 'logic' | 'infra' | 'core'
+  touchControlEnabled: boolean; // Explicit mobile touch-orbit opt-in (prevents scroll trap)
+  wheelZoomEnabled: boolean; // Optional desktop wheel-zoom lock inside inspection viewport
+  resetToken: number; // Incremented on RESET ORIENTATION
+  zoomDeltaPending: number; // Bounded discrete zoom delta consumed by CameraRig
+  viewportElement: HTMLElement | null; // Inspection stage DOM node connected to OrbitControls
+}
 
 export interface ScrollState {
   progress: number; // 0.0 -> 1.0 updated continuously by GSAP ScrollTrigger
-  activeChapter: number; // 0 -> 5 (discrete HUD sync)
+  activeChapter: number; // 0 -> 6 (discrete HUD sync)
   pointer: { x: number; y: number }; // Normalized -1..1 for subtle 3D tilt
   highlightedLayer: SkillHighlightLayer;
   activeProjectAccent: string; // Hex accent color for Chapter 04 lighting
+  sandbox: SandboxState;
 }
 
 export interface ScrollNavigationOptions {
@@ -20,8 +33,10 @@ export type ScrollToTargetHandler = (
 
 export type ScrollLockHandler = (locked: boolean) => void;
 export type ChapterChangeListener = (chapterIndex: number) => void;
+export type StoreSignalListener = () => void;
 
 export const DEFAULT_PROJECT_ACCENT = '#F59E0B';
+export const DEFAULT_SANDBOX_EXPLODE = 0.35;
 
 export const scrollState: ScrollState = {
   progress: 0,
@@ -29,14 +44,44 @@ export const scrollState: ScrollState = {
   pointer: { x: 0, y: 0 },
   highlightedLayer: 'none',
   activeProjectAccent: DEFAULT_PROJECT_ACCENT,
+  sandbox: {
+    active: false,
+    explodeFactor: DEFAULT_SANDBOX_EXPLODE,
+    wireframe: false,
+    highlightedLayer: 'all',
+    touchControlEnabled: false,
+    wheelZoomEnabled: false,
+    resetToken: 0,
+    zoomDeltaPending: 0,
+    viewportElement: null,
+  },
 };
 
 const chapterListeners = new Set<ChapterChangeListener>();
+const sandboxConfigListeners = new Set<StoreSignalListener>();
+const sandboxInvalidateListeners = new Set<StoreSignalListener>();
 let activeScrollToHandler: ScrollToTargetHandler | null = null;
 let activeScrollLockHandler: ScrollLockHandler | null = null;
+let maxChapterIndex = 6;
+
+function emitSandboxConfig(): void {
+  for (const listener of sandboxConfigListeners) {
+    listener();
+  }
+}
+
+function emitSandboxInvalidate(): void {
+  for (const listener of sandboxInvalidateListeners) {
+    listener();
+  }
+}
+
+export function setMaxChapterIndex(maxIndex: number): void {
+  maxChapterIndex = Math.max(0, Math.round(maxIndex));
+}
 
 export function setActiveChapter(chapterIndex: number): void {
-  const clamped = Math.max(0, Math.min(5, Math.round(chapterIndex)));
+  const clamped = Math.max(0, Math.min(maxChapterIndex, Math.round(chapterIndex)));
   if (scrollState.activeChapter === clamped) return;
 
   scrollState.activeChapter = clamped;
@@ -50,6 +95,83 @@ export function subscribeActiveChapter(listener: ChapterChangeListener): () => v
   return () => {
     chapterListeners.delete(listener);
   };
+}
+
+export function subscribeSandboxConfig(listener: StoreSignalListener): () => void {
+  sandboxConfigListeners.add(listener);
+  return () => {
+    sandboxConfigListeners.delete(listener);
+  };
+}
+
+export function subscribeSandboxInvalidate(listener: StoreSignalListener): () => void {
+  sandboxInvalidateListeners.add(listener);
+  return () => {
+    sandboxInvalidateListeners.delete(listener);
+  };
+}
+
+export function setSandboxActive(active: boolean): void {
+  if (scrollState.sandbox.active === active) return;
+  scrollState.sandbox.active = active;
+  if (!active && scrollState.sandbox.touchControlEnabled) {
+    scrollState.sandbox.touchControlEnabled = false;
+  }
+  emitSandboxConfig();
+  emitSandboxInvalidate();
+}
+
+export function setSandboxExplodeFactor(factor: number): void {
+  const clamped = Math.max(0, Math.min(1, factor));
+  if (scrollState.sandbox.explodeFactor === clamped) return;
+  scrollState.sandbox.explodeFactor = clamped;
+  emitSandboxInvalidate();
+}
+
+export function setSandboxWireframe(wireframe: boolean): void {
+  if (scrollState.sandbox.wireframe === wireframe) return;
+  scrollState.sandbox.wireframe = wireframe;
+  emitSandboxInvalidate();
+}
+
+export function setSandboxHighlightedLayer(layer: SandboxHighlightLayer): void {
+  if (scrollState.sandbox.highlightedLayer === layer) return;
+  scrollState.sandbox.highlightedLayer = layer;
+  emitSandboxInvalidate();
+}
+
+export function setSandboxTouchControlEnabled(enabled: boolean): void {
+  if (scrollState.sandbox.touchControlEnabled === enabled) return;
+  scrollState.sandbox.touchControlEnabled = enabled;
+  emitSandboxConfig();
+  emitSandboxInvalidate();
+}
+
+export function setSandboxWheelZoomEnabled(enabled: boolean): void {
+  if (scrollState.sandbox.wheelZoomEnabled === enabled) return;
+  scrollState.sandbox.wheelZoomEnabled = enabled;
+  emitSandboxConfig();
+}
+
+export function setSandboxViewportElement(element: HTMLElement | null): void {
+  if (scrollState.sandbox.viewportElement === element) return;
+  scrollState.sandbox.viewportElement = element;
+  emitSandboxConfig();
+}
+
+export function requestSandboxZoom(delta: number): void {
+  scrollState.sandbox.zoomDeltaPending += delta;
+  emitSandboxInvalidate();
+}
+
+export function resetSandboxState(): void {
+  scrollState.sandbox.explodeFactor = DEFAULT_SANDBOX_EXPLODE;
+  scrollState.sandbox.wireframe = false;
+  scrollState.sandbox.highlightedLayer = 'all';
+  scrollState.sandbox.zoomDeltaPending = 0;
+  scrollState.sandbox.resetToken += 1;
+  emitSandboxConfig();
+  emitSandboxInvalidate();
 }
 
 export function setHighlightedLayer(layer: SkillHighlightLayer): void {
@@ -90,6 +212,10 @@ export function scrollToTarget(
   target: string | number,
   options?: ScrollNavigationOptions
 ): void {
+  if (typeof target === 'string' && target !== '#sandbox') {
+    setSandboxActive(false);
+  }
+
   const resolvedOffset = options?.offset ?? resolveDefaultScrollOffset(target);
   const resolvedOptions: ScrollNavigationOptions = {
     ...options,

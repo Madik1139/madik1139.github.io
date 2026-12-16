@@ -54,14 +54,14 @@ export function TopBar({ profile, chapters }: TopBarProps) {
 
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-blueprint-border bg-canvas/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
         {/* Left: Monogram + Identity */}
         <a
           href="#hero"
           onClick={(event) => handleAnchorClick(event, 'hero')}
-          className="group inline-flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
+          className="group inline-flex shrink-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
         >
-          <span className="flex h-9 shrink-0 items-center justify-center rounded border border-blueprint-active bg-surface px-2.5 font-mono text-xs font-semibold tracking-[0.16em] text-accent-primary transition-colors duration-200 ease-mechanical group-hover:bg-surface-elevated">
+          <span className="flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded border border-blueprint-active bg-surface px-2.5 font-mono text-xs font-semibold tracking-[0.12em] text-accent-primary transition-colors duration-200 ease-mechanical group-hover:bg-surface-elevated">
             {profile.monogram}
           </span>
           <span className="hidden truncate font-mono text-xs tracking-[0.12em] text-ink-secondary sm:inline lg:hidden">
@@ -72,7 +72,7 @@ export function TopBar({ profile, chapters }: TopBarProps) {
         {/* Center: Compact chapter links on desktop */}
         <nav
           aria-label="Primary chapters"
-          className="hidden items-center gap-1 lg:flex"
+          className="hidden min-w-0 items-center gap-0.5 lg:flex xl:gap-1"
         >
           {chapters.map((chapter, index) => {
             const isActive = index === activeIndex;
@@ -82,7 +82,7 @@ export function TopBar({ profile, chapters }: TopBarProps) {
                 href={`#${chapter.id}`}
                 aria-current={isActive ? 'location' : undefined}
                 onClick={(event) => handleAnchorClick(event, chapter.id)}
-                className={`rounded px-2.5 py-1.5 font-mono text-[11px] tracking-[0.12em] transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary ${
+                className={`whitespace-nowrap rounded px-2 py-1.5 font-mono text-[10px] tracking-[0.1em] transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary xl:px-2 xl:text-[11px] ${
                   isActive
                     ? 'bg-surface text-accent-primary'
                     : 'text-ink-secondary hover:bg-surface hover:text-ink-primary'
@@ -96,8 +96,8 @@ export function TopBar({ profile, chapters }: TopBarProps) {
         </nav>
 
         {/* Right: Availability indicator + Download PDF CTA */}
-        <div className="flex shrink-0 items-center gap-3 sm:gap-4">
-          <div className="hidden items-center gap-2 rounded border border-blueprint-border bg-surface/70 px-2.5 py-1 md:inline-flex">
+        <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+          <div className="hidden items-center gap-2 whitespace-nowrap rounded border border-blueprint-border bg-surface/70 px-2.5 py-1 md:inline-flex lg:hidden xl:inline-flex">
             <span className={`h-2 w-2 rounded-full ${dotClass}`} aria-hidden="true" />
             <span className="font-mono text-[11px] font-medium tracking-[0.1em] text-ink-primary">
               {profile.availability.label}

@@ -98,7 +98,7 @@ export const SCENE_KEYFRAMES: readonly SceneKeyframe[] = [
   },
   {
     // 05 Contact: Centered intact production core elevated cleanly above Contact card
-    progress: 1.0,
+    progress: 0.94,
     cameraPos: [0, 0.45, 5.2],
     objectOffsetX: 0.0,
     objectOffsetY: 0.56,
@@ -107,6 +107,19 @@ export const SCENE_KEYFRAMES: readonly SceneKeyframe[] = [
     coreEmissive: 2.0,
     baseRotationY: 5.92,
     baseRotationX: 0.15,
+    sceneDim: 1.0,
+  },
+  {
+    // 06 Sandbox: Centered architectural pose framed cleanly inside the Diagnostic Sandbox viewport
+    progress: 1.0,
+    cameraPos: [2.45, 1.35, 6.45],
+    objectOffsetX: 0.0,
+    objectOffsetY: 0.12,
+    explodeFactor: 0.35,
+    wireframeBlend: 0.0,
+    coreEmissive: 1.45,
+    baseRotationY: Math.PI * 2,
+    baseRotationX: 0.0,
     sceneDim: 1.0,
   },
 ];
@@ -135,6 +148,70 @@ export function createInterpolatedSceneState(): InterpolatedSceneState {
  * calm, high-contrast architectural silhouette behind the CV text.
  */
 export type ViewportTier = 'mobile' | 'tablet' | 'desktop';
+
+export interface SandboxCameraPose {
+  readonly position: readonly [number, number, number];
+  readonly target: readonly [number, number, number];
+  readonly objectScale: number;
+  readonly minDistance: number;
+  readonly maxDistance: number;
+}
+
+export function getSandboxCameraPose(viewport: ViewportTier): SandboxCameraPose {
+  if (viewport === 'mobile') {
+    return {
+      position: [2.15, 1.2, 6.8],
+      target: [0, 0.18, 0],
+      objectScale: 0.58,
+      minDistance: 4.0,
+      maxDistance: 11.2,
+    };
+  }
+  if (viewport === 'tablet') {
+    return {
+      position: [2.3, 1.25, 6.6],
+      target: [0, 0.14, 0],
+      objectScale: 0.66,
+      minDistance: 3.9,
+      maxDistance: 11.0,
+    };
+  }
+  return {
+    position: [2.45, 1.35, 6.45],
+    target: [0, 0.12, 0],
+    objectScale: 0.72,
+    minDistance: 3.8,
+    maxDistance: 11.0,
+  };
+}
+
+/**
+ * Deterministic diagnostic pose used while the visitor is inside Chapter 06
+ * (`06 // SYSTEM DIAGNOSTIC SANDBOX`). Keeps the object centered on its own
+ * pivot `(0, targetY, 0)` so 360° OrbitControls never swing the core off-frame.
+ */
+export function getSandboxSceneState(
+  viewport: ViewportTier,
+  explodeFactor: number,
+  wireframe: boolean,
+  out: InterpolatedSceneState = createInterpolatedSceneState()
+): InterpolatedSceneState {
+  const pose = getSandboxCameraPose(viewport);
+  out.cameraX = pose.position[0];
+  out.cameraY = pose.position[1];
+  out.cameraZ = pose.position[2];
+  out.objectOffsetX = 0;
+  out.objectOffsetY = pose.target[1];
+  out.explodeFactor = Math.max(0, Math.min(1, explodeFactor));
+  out.wireframeBlend = wireframe ? 1.0 : 0.0;
+  out.coreEmissive = 1.45;
+  out.baseRotationY = Math.PI * 2;
+  out.baseRotationX = 0;
+  out.sceneDim = 1.0;
+  out.objectScale = pose.objectScale;
+  out.projectAccentWeight = 0;
+  return out;
+}
 
 export function getStaticReducedMotionState(
   viewport: ViewportTier,

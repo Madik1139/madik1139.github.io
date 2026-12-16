@@ -12,6 +12,7 @@ import { ContactSection } from './components/sections/ContactSection';
 import { ExperienceSection } from './components/sections/ExperienceSection';
 import { HeroSection } from './components/sections/HeroSection';
 import { ProjectsSection } from './components/sections/ProjectsSection';
+import { SandboxSection } from './components/sections/SandboxSection';
 import { SkillsSection } from './components/sections/SkillsSection';
 import { cvData, type ChapterId, type ChapterMeta } from './data/cvData';
 import { useReducedMotion } from './hooks/useReducedMotion';
@@ -72,6 +73,12 @@ export function App() {
         <ContactSection
           chapter={getChapter('contact')}
           contact={cvData.contact}
+          lastUpdated={cvData.meta.lastUpdated}
+        />
+        <SandboxSection
+          chapter={getChapter('sandbox')}
+          sandbox={cvData.sandbox}
+          reducedMotion={reducedMotion}
           lastUpdated={cvData.meta.lastUpdated}
         />
       </main>

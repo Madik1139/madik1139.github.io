@@ -112,6 +112,49 @@
   .scrollbar-none::-webkit-scrollbar {
     display: none;
   }
+
+  .sandbox-range {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    outline: none;
+  }
+
+  .sandbox-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 18px;
+    border-radius: 2px;
+    border: 1px solid var(--accent-primary);
+    background-color: var(--bg-surface);
+    cursor: pointer;
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.9);
+  }
+
+  .sandbox-range::-webkit-slider-thumb:hover {
+    background-color: var(--accent-primary);
+  }
+
+  .sandbox-range::-moz-range-thumb {
+    width: 14px;
+    height: 18px;
+    border-radius: 2px;
+    border: 1px solid var(--accent-primary);
+    background-color: var(--bg-surface);
+    cursor: pointer;
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.9);
+  }
+
+  .sandbox-range::-moz-range-thumb:hover {
+    background-color: var(--accent-primary);
+  }
+
+  .sandbox-range:focus-visible {
+    outline: 1px solid var(--accent-primary);
+    outline-offset: 6px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,9 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { scrollState } from '../../state/scrollStore';
+import {
+  scrollState,
+  subscribeSandboxConfig,
+  subscribeSandboxInvalidate,
+} from '../../state/scrollStore';
 import {
   createInterpolatedSceneState,
+  getSandboxCameraPose,
   getStaticReducedMotionState,
   interpolateKeyframes,
   type ViewportTier,
@@ -14,22 +20,261 @@ interface CameraRigProps {
   readonly reducedMotion: boolean;
 }
 
+type OrbitControlsHandle = ComponentRef<typeof OrbitControls>;
+type SandboxCameraPhase = 'idle' | 'entering' | 'resetting' | 'manual';
+
+interface SandboxRigConfig {
+  readonly active: boolean;
+  readonly touchControlEnabled: boolean;
+  readonly wheelZoomEnabled: boolean;
+  readonly viewportElement: HTMLElement | null;
+}
+
+function readSandboxRigConfig(): SandboxRigConfig {
+  return {
+    active: scrollState.sandbox.active,
+    touchControlEnabled: scrollState.sandbox.touchControlEnabled,
+    wheelZoomEnabled: scrollState.sandbox.wheelZoomEnabled,
+    viewportElement: scrollState.sandbox.viewportElement,
+  };
+}
+
+function detectCoarsePointer(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia('(pointer: coarse)').matches;
+}
+
 export function CameraRig({ viewport, reducedMotion }: CameraRigProps) {
   const { camera, invalidate } = useThree();
   const sampleRef = useRef(createInterpolatedSceneState());
   const lookTargetRef = useRef(new THREE.Vector3(0, 0, 0));
+  const controlsRef = useRef<OrbitControlsHandle | null>(null);
+  const offsetVecRef = useRef(new THREE.Vector3());
+  const desiredPosRef = useRef(new THREE.Vector3());
+  const desiredTargetRef = useRef(new THREE.Vector3());
+
+  const wasSandboxActiveRef = useRef(false);
+  const sandboxPhaseRef = useRef<SandboxCameraPhase>('idle');
+  const lastResetTokenRef = useRef(scrollState.sandbox.resetToken);
+
+  const [sandboxConfig, setSandboxConfig] = useState<SandboxRigConfig>(readSandboxRigConfig);
+  const [isCoarsePointer, setIsCoarsePointer] = useState<boolean>(detectCoarsePointer);
 
   useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(pointer: coarse)');
+    const sync = () => setIsCoarsePointer(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    setSandboxConfig(readSandboxRigConfig());
+    return subscribeSandboxConfig(() => {
+      setSandboxConfig(readSandboxRigConfig());
+    });
+  }, []);
+
+  useEffect(() => {
+    return subscribeSandboxInvalidate(() => {
+      if (reducedMotion) {
+        invalidate();
+      }
+    });
+  }, [reducedMotion, invalidate]);
+
+  const isTouchFirst = viewport === 'mobile' || isCoarsePointer;
+  const shouldConnectOrbit =
+    sandboxConfig.active &&
+    sandboxConfig.viewportElement !== null &&
+    (!isTouchFirst || sandboxConfig.touchControlEnabled);
+
+  const pose = getSandboxCameraPose(viewport);
+
+  // Sync OrbitControls target when mounted and restore touchAction cleanly on detach
+  useEffect(() => {
+    const viewportEl = sandboxConfig.viewportElement;
+    if (!shouldConnectOrbit || !viewportEl) return;
+
+    const controls = controlsRef.current;
+    if (controls) {
+      controls.target.copy(lookTargetRef.current);
+      controls.update();
+    }
+
+    return () => {
+      // OrbitControls.connect() sets touchAction = 'none'; clear it on detach so vertical mobile scroll never traps.
+      viewportEl.style.touchAction = '';
+    };
+  }, [shouldConnectOrbit, sandboxConfig.viewportElement]);
+
+  // Keep static reduced-motion camera aligned when not in sandbox
+  useEffect(() => {
     if (!reducedMotion) return;
+
+    if (scrollState.sandbox.active) {
+      camera.position.set(pose.position[0], pose.position[1], pose.position[2]);
+      lookTargetRef.current.set(pose.target[0], pose.target[1], pose.target[2]);
+      if (controlsRef.current) {
+        controlsRef.current.target.copy(lookTargetRef.current);
+        controlsRef.current.update();
+      } else {
+        camera.lookAt(lookTargetRef.current);
+      }
+      invalidate();
+      return;
+    }
 
     const sample = getStaticReducedMotionState(viewport, sampleRef.current);
     camera.position.set(sample.cameraX, sample.cameraY, sample.cameraZ);
     lookTargetRef.current.set(0, sample.objectOffsetY * 0.35, 0);
     camera.lookAt(lookTargetRef.current);
     invalidate();
-  }, [camera, viewport, reducedMotion, invalidate]);
+  }, [camera, viewport, reducedMotion, sandboxConfig.active, pose.position, pose.target, invalidate]);
+
+  const handleOrbitStart = useCallback(() => {
+    sandboxPhaseRef.current = 'manual';
+  }, []);
 
   useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const sandbox = scrollState.sandbox;
+
+    // 1. Sandbox Mode — pause scroll-driven camera override and yield control to OrbitControls
+    if (sandbox.active) {
+      const currentPose = getSandboxCameraPose(viewport);
+      desiredPosRef.current.set(
+        currentPose.position[0],
+        currentPose.position[1],
+        currentPose.position[2]
+      );
+      desiredTargetRef.current.set(
+        currentPose.target[0],
+        currentPose.target[1],
+        currentPose.target[2]
+      );
+
+      if (!wasSandboxActiveRef.current) {
+        wasSandboxActiveRef.current = true;
+        sandboxPhaseRef.current = 'entering';
+        lastResetTokenRef.current = sandbox.resetToken;
+      }
+
+      if (sandbox.resetToken !== lastResetTokenRef.current) {
+        lastResetTokenRef.current = sandbox.resetToken;
+        sandboxPhaseRef.current = 'resetting';
+      }
+
+      // Apply discrete bounded zoom requests (+/- buttons or Ctrl+wheel)
+      if (sandbox.zoomDeltaPending !== 0) {
+        const zoomDelta = sandbox.zoomDeltaPending;
+        sandbox.zoomDeltaPending = 0;
+        const activeTarget = controlsRef.current
+          ? controlsRef.current.target
+          : lookTargetRef.current;
+
+        offsetVecRef.current.copy(camera.position).sub(activeTarget);
+        const currentDist = offsetVecRef.current.length();
+        if (currentDist > 0.001) {
+          const nextDist = THREE.MathUtils.clamp(
+            currentDist + zoomDelta,
+            currentPose.minDistance,
+            currentPose.maxDistance
+          );
+          offsetVecRef.current.setLength(nextDist);
+          camera.position.copy(activeTarget).add(offsetVecRef.current);
+          controlsRef.current?.update();
+        }
+        sandboxPhaseRef.current = 'manual';
+      }
+
+      if (sandboxPhaseRef.current === 'entering' || sandboxPhaseRef.current === 'resetting') {
+        if (reducedMotion) {
+          camera.position.copy(desiredPosRef.current);
+          lookTargetRef.current.copy(desiredTargetRef.current);
+          if (controlsRef.current) {
+            controlsRef.current.target.copy(lookTargetRef.current);
+            controlsRef.current.update();
+          } else {
+            camera.lookAt(lookTargetRef.current);
+          }
+          sandboxPhaseRef.current = 'manual';
+          return;
+        }
+
+        const entryDamping = 6.2;
+        camera.position.x = THREE.MathUtils.damp(
+          camera.position.x,
+          desiredPosRef.current.x,
+          entryDamping,
+          dt
+        );
+        camera.position.y = THREE.MathUtils.damp(
+          camera.position.y,
+          desiredPosRef.current.y,
+          entryDamping,
+          dt
+        );
+        camera.position.z = THREE.MathUtils.damp(
+          camera.position.z,
+          desiredPosRef.current.z,
+          entryDamping,
+          dt
+        );
+
+        lookTargetRef.current.x = THREE.MathUtils.damp(
+          lookTargetRef.current.x,
+          desiredTargetRef.current.x,
+          entryDamping,
+          dt
+        );
+        lookTargetRef.current.y = THREE.MathUtils.damp(
+          lookTargetRef.current.y,
+          desiredTargetRef.current.y,
+          entryDamping,
+          dt
+        );
+        lookTargetRef.current.z = THREE.MathUtils.damp(
+          lookTargetRef.current.z,
+          desiredTargetRef.current.z,
+          entryDamping,
+          dt
+        );
+
+        if (controlsRef.current) {
+          controlsRef.current.target.copy(lookTargetRef.current);
+          controlsRef.current.update();
+        } else {
+          camera.lookAt(lookTargetRef.current);
+        }
+
+        if (
+          camera.position.distanceTo(desiredPosRef.current) < 0.025 &&
+          lookTargetRef.current.distanceTo(desiredTargetRef.current) < 0.015
+        ) {
+          sandboxPhaseRef.current = 'manual';
+        }
+        return;
+      }
+
+      // Manual orbit phase: OrbitControls owns camera transforms completely
+      if (controlsRef.current) {
+        lookTargetRef.current.copy(controlsRef.current.target);
+      } else {
+        camera.lookAt(lookTargetRef.current);
+      }
+      return;
+    }
+
+    // 2. Scrollytelling Mode (Chapters 00-05) — smooth handback from Sandbox
+    if (wasSandboxActiveRef.current) {
+      wasSandboxActiveRef.current = false;
+      sandboxPhaseRef.current = 'idle';
+    }
+
     if (reducedMotion) {
       const sample = getStaticReducedMotionState(viewport, sampleRef.current);
       camera.position.set(sample.cameraX, sample.cameraY, sample.cameraZ);
@@ -38,12 +283,7 @@ export function CameraRig({ viewport, reducedMotion }: CameraRigProps) {
       return;
     }
 
-    const dt = Math.min(delta, 0.05);
-    const sample = interpolateKeyframes(
-      scrollState.progress,
-      viewport,
-      sampleRef.current
-    );
+    const sample = interpolateKeyframes(scrollState.progress, viewport, sampleRef.current);
 
     const pointerInfluence = viewport !== 'desktop' ? 0 : 0.24;
     const targetX = sample.cameraX + scrollState.pointer.x * pointerInfluence;
@@ -67,10 +307,31 @@ export function CameraRig({ viewport, reducedMotion }: CameraRigProps) {
       damping,
       dt
     );
-    lookTargetRef.current.z = 0;
+    lookTargetRef.current.z = THREE.MathUtils.damp(lookTargetRef.current.z, 0, damping, dt);
 
     camera.lookAt(lookTargetRef.current);
   });
 
-  return null;
+  if (!shouldConnectOrbit || !sandboxConfig.viewportElement) {
+    return null;
+  }
+
+  return (
+    <OrbitControls
+      ref={controlsRef}
+      domElement={sandboxConfig.viewportElement}
+      enableRotate
+      enablePan={false}
+      enableZoom={isTouchFirst ? true : sandboxConfig.wheelZoomEnabled}
+      enableDamping={!reducedMotion}
+      dampingFactor={0.075}
+      rotateSpeed={0.82}
+      zoomSpeed={0.85}
+      minDistance={pose.minDistance}
+      maxDistance={pose.maxDistance}
+      minPolarAngle={0.2}
+      maxPolarAngle={Math.PI - 0.2}
+      onStart={handleOrbitStart}
+    />
+  );
 }

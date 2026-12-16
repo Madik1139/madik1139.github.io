@@ -8,6 +8,7 @@ import {
   registerScrollToHandler,
   scrollState,
   setActiveChapter,
+  setMaxChapterIndex,
   type ScrollNavigationOptions,
 } from '../state/scrollStore';
 
@@ -177,6 +178,8 @@ export function useSmoothScroll(
     } else {
       setupLenis();
     }
+
+    setMaxChapterIndex(Math.max(0, chapters.length - 1));
 
     const anchors: ChapterAnchor[] = [];
     chapters.forEach((chapter, index) => {

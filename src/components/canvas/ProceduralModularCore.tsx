@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { scrollState } from '../../state/scrollStore';
+import { scrollState, subscribeSandboxInvalidate } from '../../state/scrollStore';
 import {
   animateModularCoreFrame,
   CORE_COLORS,
@@ -16,6 +16,7 @@ import {
 } from './modularCoreGeometry';
 import {
   createInterpolatedSceneState,
+  getSandboxSceneState,
   getStaticReducedMotionState,
   interpolateKeyframes,
   type ViewportTier,
@@ -202,14 +203,47 @@ export function ProceduralModularCore({ viewport, reducedMotion }: ModularCorePr
     };
   }, [resources]);
 
+  useEffect(() => {
+    if (!reducedMotion) return;
+    return subscribeSandboxInvalidate(() => {
+      const nodes = nodesRef.current;
+      if (!nodes) return;
+      const sample = scrollState.sandbox.active
+        ? getSandboxSceneState(
+            viewport,
+            scrollState.sandbox.explodeFactor,
+            scrollState.sandbox.wireframe,
+            sampleRef.current
+          )
+        : getStaticReducedMotionState(viewport, sampleRef.current);
+      animateModularCoreFrame(
+        nodes,
+        palette,
+        sample,
+        0,
+        0.016,
+        viewport !== 'desktop',
+        true
+      );
+      invalidate();
+    });
+  }, [viewport, reducedMotion, palette, invalidate]);
+
   useFrame((state, delta) => {
     const nodes = nodesRef.current;
     if (!nodes) return;
 
     const dt = Math.min(delta, 0.05);
-    const sample = reducedMotion
-      ? getStaticReducedMotionState(viewport, sampleRef.current)
-      : interpolateKeyframes(scrollState.progress, viewport, sampleRef.current);
+    const sample = scrollState.sandbox.active
+      ? getSandboxSceneState(
+          viewport,
+          scrollState.sandbox.explodeFactor,
+          scrollState.sandbox.wireframe,
+          sampleRef.current
+        )
+      : reducedMotion
+        ? getStaticReducedMotionState(viewport, sampleRef.current)
+        : interpolateKeyframes(scrollState.progress, viewport, sampleRef.current);
 
     animateModularCoreFrame(
       nodes,

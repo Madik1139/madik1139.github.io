@@ -13,7 +13,7 @@ Membangun CV web interaktif berbasis *scrollytelling* yang menampilkan perjalana
 
 ### 2. Target Audience & User Journeys
 1. **Recruiter / HR (Fast-Scan Path):** Membutuhkan ringkasan peran, pengalaman terbaru, tautan kontak, dan tombol **Download PDF** yang langsung terlihat tanpa harus menyelesaikan seluruh animasi scroll.
-2. **Engineering Lead / Technical Client (Deep-Dive Path):** Menjelajahi alur 6 babak, menguji interaksi 3D & foto, membuka studi kasus proyek (*Challenge -> Architecture -> Impact*), serta memeriksa kualitas performa halaman.
+2. **Engineering Lead / Technical Client (Deep-Dive Path):** Menjelajahi alur 6 babak CV serta ruang inspeksi manual `06 // System Diagnostic Sandbox`, menguji interaksi 3D & foto, membuka studi kasus proyek (*Challenge -> Architecture -> Impact*), serta memeriksa kualitas performa halaman.
 
 ---
 
@@ -21,10 +21,10 @@ Membangun CV web interaktif berbasis *scrollytelling* yang menampilkan perjalana
 
 #### 3.1 Global HUD & Persistent Controls
 - **Top Bar Minimalis (Sticky):** Menampilkan identitas singkat/monogram di kiri, indikator status ketersediaan (misalnya `OPEN FOR COLLABORATION`), dan tombol permanen **Download CV (PDF)** di kanan atas.
-- **Section Jump Rail (Desktop):** Bilah indikator vertikal di tepi kanan layar (`00` hingga `05`) yang menunjukkan posisi bab aktif serta memungkinkan klik untuk *smooth scroll* langsung ke titik progres bab terkait.
+- **Section Jump Rail (Desktop):** Bilah indikator vertikal di tepi kanan layar (`00` hingga `06`) yang menunjukkan posisi bab aktif serta memungkinkan klik untuk *smooth scroll* langsung ke titik progres bab terkait.
 - **Mobile Navigation Drawer / Compact Bar:** Versi ringkas untuk layar di bawah `768px` yang tetap menjaga akses instan ke tombol PDF dan loncat bab.
 
-#### 3.2 Six-Chapter Scrollytelling Flow (`0%` – `100%`)
+#### 3.2 Scrollytelling Flow & Interactive Diagnostic Sandbox (`0%` – `100%`)
 
 | Babak | ID | Rentang Scroll | Perilaku Kanvas 3D (Modular Precision Core) | Konten & Interaksi 2D |
 | :--- | :--- | :--- | :--- | :--- |
@@ -32,8 +32,9 @@ Membangun CV web interaktif berbasis *scrollytelling* yang menampilkan perjalana
 | **01. Identitas** | `about` | `15% – 32%` | Kamera menggeser objek ke kiri layar; material bertransisi dari *wireframe* ke permukaan *matte dark solid*. | Ringkasan profil di kanan + **Interactive Photo Reveal Lens** (lapisan cetak biru/alter-ego tersingkap oleh kursor menjadi foto asli). |
 | **02. Arsitektur** | `skills` | `32% – 52%` | Kamera kembali ke tengah dan agak menjauh; objek melakukan *exploded view* memisahkan pelat `Layer_Frontend`, `Layer_Logic`, dan `Layer_Infra`. | 3–4 kelompok *tech stack* bergulir di sisi kiri/kanan. Hover/tap pada kategori menyorot (*highlight*) pelat *mesh* 3D yang sesuai. |
 | **03. Rekam Jejak** | `experience` | `52% – 72%` | Pelat merapat kembali dan bergeser ke kanan; kamera mengorbit perlahan mengikuti perpindahan item pengalaman. | *Timeline* vertikal di kiri dengan garis progres dinamis. Item dapat diperluas (*expand/collapse*) untuk melihat detail pencapaian teknis. |
-| **04. Karya Pilihan** | `projects` | `72% – 90%` | Objek mundur dan sedikit meredup agar fokus ke karya; warna aksen cahaya berubah tipis mengikuti proyek aktif. | Daftar 3–4 proyek unggulan (horizontal *pinned scroll* di desktop; vertikal standar di mobile). Klik kartu membuka modal studi kasus. |
-| **05. Epilog** | `contact` | `90% – 100%` | Objek kembali ke tengah dalam wujud utuh dan *Core_Signal* menyala penuh (*live production state*). | CTA kolaborasi, tombol salin email sekali klik (`Copied!` feedback), tautan GitHub/LinkedIn, dan tombol kembali ke atas. |
+| **04. Karya Pilihan** | `projects` | `72% – 88%` | Objek mundur dan sedikit meredup agar fokus ke karya; warna aksen cahaya berubah tipis mengikuti proyek aktif. | Daftar 3–4 proyek unggulan (horizontal *pinned scroll* di desktop; vertikal standar di mobile). Klik kartu membuka modal studi kasus. |
+| **05. Epilog** | `contact` | `88% – 94%` | Objek kembali ke tengah dalam wujud utuh dan *Core_Signal* menyala penuh (*live production state*). | CTA kolaborasi, tombol salin email sekali klik (`Copied!` feedback), tautan GitHub/LinkedIn, dan tombol kembali ke atas. |
+| **06. Diagnostic Sandbox** | `sandbox` | `94% – 100%` | Override kamera berbasis scroll dijeda sementara; `OrbitControls` mengambil alih untuk rotasi 360° & zoom terbatas, lalu kembali mulus ke alur scroll saat pengguna menggulir naik ke Bab 05–00. | Bingkai inspeksi 3D transparan + panel kendali SCADA (`EXPLODE FACTOR` 0–100%, toggle `WIREFRAME`/`SOLID`, selector layer `ALL`/`FRONTEND`/`LOGIC`/`INFRA`/`CORE`, `RESET ORIENTATION`, serta toggle `ENABLE 3D TOUCH CONTROL` aman-scroll di mobile). |
 
 #### 3.3 Interactive Photo Reveal Component (Chapter 01)
 - Menumpuk dua gambar berdimensi piksel identik: **Base Layer** (foto asli berwarna) dan **Mask/Overlay Layer** (versi cetak biru/sketsa *alter-ego*).
@@ -43,6 +44,11 @@ Membangun CV web interaktif berbasis *scrollytelling* yang menampilkan perjalana
 #### 3.4 Project Case Study Modal (Chapter 04)
 - Membuka panel/modal aksesibel (`Esc` untuk menutup, fokus terkunci di dalam modal).
 - Menampilkan: Judul, peran, tahun, *tech stack badges*, gambar pratinjau `.webp`, ringkasan terstruktur (**Challenge**, **Architecture / Solution**, **Result**), serta tombol **Live Demo** dan **Source Code**.
+
+#### 3.5 System Diagnostic Sandbox (Chapter 06)
+- Ruang inspeksi interaktif di bagian penutup halaman tepat di bawah `ContactSection`, tetap memakai satu `<Canvas>` WebGL persisten (`L1`) tanpa duplikasi konteks WebGL.
+- **Kontrol Teknis SCADA:** Drag/orbit 360° & zoom terbatas, slider `EXPLODE FACTOR` (`0% – 100%`), toggle tampilan `Shell_Outer` (`WIREFRAME` / `SOLID`), selector sorotan komponen (`ALL` / `FRONTEND` / `LOGIC` / `INFRA` / `CORE`), serta tombol `RESET ORIENTATION`.
+- **Keamanan UX Mobile & Aksesibilitas:** Di layar sentuh/mobile (`< 768px` atau `pointer: coarse`), gestur gulir vertikal tetap aman secara default (`touch-action: pan-y`) hingga pengguna menekan tombol opt-in eksplisit `ENABLE 3D TOUCH CONTROL`. Saat `prefers-reduced-motion: reduce` aktif, seluruh kontrol sandbox tetap merespons secara deterministik menggunakan rendering *on-demand* (`invalidate()`).
 
 ---
 
