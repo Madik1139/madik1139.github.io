@@ -94,7 +94,7 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
                 MODULAR PRECISION CORE
               </p>
               <p className="mt-1 font-mono text-[10px] tracking-[0.12em] text-ink-secondary/70">
-                STATIC BLUEPRINT SHELL · PHASE 1
+                STATIC BLUEPRINT SHELL
               </p>
             </div>
 

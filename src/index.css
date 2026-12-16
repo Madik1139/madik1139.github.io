@@ -49,9 +49,20 @@
   }
 }
 
+@property --lens-r {
+  syntax: '<length-percentage>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 @layer utilities {
   .tabular-nums-strict {
     font-variant-numeric: tabular-nums;
+  }
+
+  .photo-reveal-clip {
+    clip-path: circle(var(--lens-r, 0px) at var(--lens-x, 50%) var(--lens-y, 50%));
+    transition: --lens-r 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .blueprint-grid-minor {

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { BlueprintGridBg } from './components/hud/BlueprintGridBg';
+import { SectionJumpRail } from './components/hud/SectionJumpRail';
 import { TopBar } from './components/hud/TopBar';
 import { AboutSection } from './components/sections/AboutSection';
 import { ContactSection } from './components/sections/ContactSection';
@@ -29,11 +30,12 @@ export function App() {
       {/* L0 — Blueprint Coordinate Grid */}
       <BlueprintGridBg />
 
-      {/* L3 — Persistent HUD Top Bar */}
+      {/* L3 — Persistent HUD Top Bar & Section Jump Rail */}
       <TopBar profile={cvData.profile} chapters={cvData.chapters} />
+      <SectionJumpRail chapters={cvData.chapters} />
 
       {/* L2 — Static 6-Chapter CV Content */}
-      <main className="relative z-20">
+      <main className="relative z-20 lg:pr-16 2xl:pr-0">
         <HeroSection chapter={getChapter('hero')} profile={cvData.profile} />
         <AboutSection chapter={getChapter('about')} profile={cvData.profile} />
         <SkillsSection chapter={getChapter('skills')} skillGroups={cvData.skillGroups} />

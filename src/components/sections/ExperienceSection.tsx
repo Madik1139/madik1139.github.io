@@ -1,4 +1,5 @@
-import { Briefcase, MapPin } from 'lucide-react';
+import { useState } from 'react';
+import { Briefcase, ChevronDown, MapPin } from 'lucide-react';
 import type { ChapterMeta, ExperienceItem } from '../../data/cvData';
 import { ChapterHeader } from './ChapterHeader';
 
@@ -7,7 +8,25 @@ interface ExperienceSectionProps {
   readonly experiences: readonly ExperienceItem[];
 }
 
+function createInitialExpandedState(
+  experiences: readonly ExperienceItem[]
+): Record<string, boolean> {
+  const initial: Record<string, boolean> = {};
+  for (const item of experiences) {
+    initial[item.id] = Boolean(item.defaultExpanded);
+  }
+  return initial;
+}
+
 export function ExperienceSection({ chapter, experiences }: ExperienceSectionProps) {
+  const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>(() =>
+    createInitialExpandedState(experiences)
+  );
+
+  const toggleItem = (id: string) => {
+    setExpandedMap((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
   return (
     <section
       id={chapter.id}
@@ -20,76 +39,123 @@ export function ExperienceSection({ chapter, experiences }: ExperienceSectionPro
           <ChapterHeader chapter={chapter} headingId="experience-heading" />
 
           <ol className="relative mt-10 space-y-8 border-l border-blueprint-border pl-6 sm:pl-8">
-            {experiences.map((item, index) => (
-              <li key={item.id} className="relative">
-                {/* Timeline node marker */}
-                <span
-                  aria-hidden="true"
-                  className={`absolute -left-[31px] top-6 h-3 w-3 rounded-full border-2 border-canvas sm:-left-[39px] ${
-                    index === 0 ? 'bg-accent-primary' : 'bg-accent-secondary'
-                  }`}
-                />
+            {experiences.map((item, index) => {
+              const isExpanded = Boolean(expandedMap[item.id]);
+              const panelId = `exp-panel-${item.id}`;
 
-                <article className="blueprint-card relative overflow-hidden rounded-lg p-6 sm:p-7">
-                  {/* Subtle background year watermark */}
+              return (
+                <li key={item.id} className="relative">
+                  {/* Timeline node marker */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-3 right-5 font-mono text-4xl font-bold tracking-tight text-ink-secondary/10 sm:text-5xl"
+                    className={`absolute -left-[31px] top-6 h-3 w-3 rounded-full border-2 border-canvas transition-colors duration-200 sm:-left-[39px] ${
+                      isExpanded || index === 0 ? 'bg-accent-primary' : 'bg-accent-secondary'
+                    }`}
+                  />
+
+                  <article
+                    className={`blueprint-card relative overflow-hidden rounded-lg p-6 transition-colors duration-200 ease-mechanical sm:p-7 ${
+                      isExpanded ? 'border-blueprint-active' : 'hover:border-blueprint-active/60'
+                    }`}
                   >
-                    {item.yearLabel}
-                  </span>
-
-                  <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs tracking-[0.12em]">
-                    <span className="tabular-nums-strict text-accent-primary">{item.period}</span>
-                    <span aria-hidden="true" className="text-blueprint-border">
-                      /
+                    {/* Subtle background year watermark */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-3 right-5 font-mono text-4xl font-bold tracking-tight text-ink-secondary/10 sm:text-5xl"
+                    >
+                      {item.yearLabel}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-ink-secondary">
-                      <MapPin className="h-3.5 w-3.5 text-accent-secondary" strokeWidth={1.5} aria-hidden="true" />
-                      {item.location}
-                    </span>
-                  </div>
 
-                  <div className="relative mt-3">
-                    <h3 className="text-lg font-semibold leading-[1.3] text-ink-primary sm:text-xl">
-                      {item.role}
-                    </h3>
-                    <p className="mt-1 inline-flex items-center gap-2 text-sm font-medium text-accent-secondary">
-                      <Briefcase className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                      <span>{item.company}</span>
-                    </p>
-                  </div>
-
-                  <p className="relative mt-4 text-[0.95rem] leading-[1.65] text-ink-secondary sm:text-base">
-                    {item.summary}
-                  </p>
-
-                  {/* Achievements (static in Phase 1; interactive expand/collapse in Phase 2) */}
-                  <ul className="relative mt-4 space-y-2 border-t border-blueprint-border pt-4 text-sm leading-[1.6] text-ink-primary/90">
-                    {item.achievements.map((achievement, achIndex) => (
-                      <li key={achIndex} className="flex items-start gap-2.5">
-                        <span
+                    <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs tracking-[0.12em]">
+                      <span className="tabular-nums-strict text-accent-primary">{item.period}</span>
+                      <span aria-hidden="true" className="text-blueprint-border">
+                        /
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-ink-secondary">
+                        <MapPin
+                          className="h-3.5 w-3.5 text-accent-secondary"
+                          strokeWidth={1.5}
                           aria-hidden="true"
-                          className="mt-2 h-1.5 w-1.5 shrink-0 bg-accent-primary"
                         />
-                        <span>{achievement}</span>
-                      </li>
-                    ))}
-                  </ul>
+                        {item.location}
+                      </span>
+                    </div>
 
-                  <ul className="relative mt-5 flex flex-wrap gap-2">
-                    {item.techStack.map((tech) => (
-                      <li
-                        key={tech}
-                        className="rounded border border-blueprint-border bg-surface px-2.5 py-0.5 font-mono text-[11px] text-ink-secondary"
+                    <div className="relative mt-3 flex items-start justify-between gap-4">
+                      <div>
+                        <h3 className="text-lg font-semibold leading-[1.3] text-ink-primary sm:text-xl">
+                          {item.role}
+                        </h3>
+                        <p className="mt-1 inline-flex items-center gap-2 text-sm font-medium text-accent-secondary">
+                          <Briefcase className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                          <span>{item.company}</span>
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleItem(item.id)}
+                        aria-expanded={isExpanded}
+                        aria-controls={panelId}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded border border-blueprint-border bg-surface px-2.5 py-1.5 font-mono text-[11px] tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
                       >
-                        {tech}
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              </li>
-            ))}
+                        <span>{isExpanded ? 'COLLAPSE' : 'DETAILS'}</span>
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 transition-transform duration-200 ease-mechanical ${
+                            isExpanded ? 'rotate-180 text-accent-primary' : 'text-ink-secondary'
+                          }`}
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
+
+                    <p className="relative mt-4 text-[0.95rem] leading-[1.65] text-ink-secondary sm:text-base">
+                      {item.summary}
+                    </p>
+
+                    {/* Collapsible Achievements */}
+                    <div
+                      id={panelId}
+                      className={`grid transition-[grid-template-rows] duration-200 ease-mechanical ${
+                        isExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <ul className="relative mt-4 space-y-2 border-t border-blueprint-border pt-4 text-sm leading-[1.6] text-ink-primary/90">
+                          {item.achievements.map((achievement, achIndex) => (
+                            <li key={achIndex} className="flex items-start gap-2.5">
+                              <span
+                                aria-hidden="true"
+                                className="mt-2 h-1.5 w-1.5 shrink-0 bg-accent-primary"
+                              />
+                              <span>{achievement}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    <div className="relative mt-5 flex flex-wrap items-center justify-between gap-3">
+                      <ul className="flex flex-wrap gap-2">
+                        {item.techStack.map((tech) => (
+                          <li
+                            key={tech}
+                            className="rounded border border-blueprint-border bg-surface px-2.5 py-0.5 font-mono text-[11px] text-ink-secondary"
+                          >
+                            {tech}
+                          </li>
+                        ))}
+                      </ul>
+
+                      <span className="tabular-nums-strict font-mono text-[10px] tracking-[0.12em] text-ink-secondary">
+                        {item.achievements.length} LOGS
+                      </span>
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
           </ol>
         </div>
 

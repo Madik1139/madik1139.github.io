@@ -1,4 +1,5 @@
-import { ArrowUp, Github, Globe, Linkedin, Mail } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUp, Check, Copy, Github, Globe, Linkedin, Mail } from 'lucide-react';
 import type { ChapterMeta, ContactData, ContactLink } from '../../data/cvData';
 import { ChapterHeader } from './ChapterHeader';
 
@@ -6,6 +7,34 @@ interface ContactSectionProps {
   readonly chapter: ChapterMeta;
   readonly contact: ContactData;
   readonly lastUpdated: string;
+}
+
+const COPY_FEEDBACK_MS = 2200;
+
+async function copyTextToClipboard(value: string): Promise<boolean> {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(value);
+      return true;
+    } catch {
+      // Fall through to textarea copy fallback
+    }
+  }
+
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = value;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
 function ContactPlatformIcon({ platform }: { readonly platform: ContactLink['platform'] }) {
@@ -22,6 +51,31 @@ function ContactPlatformIcon({ platform }: { readonly platform: ContactLink['pla
 }
 
 export function ContactSection({ chapter, contact, lastUpdated }: ContactSectionProps) {
+  const [copied, setCopied] = useState(false);
+  const resetTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyEmail = async () => {
+    const ok = await copyTextToClipboard(contact.email);
+    if (!ok) return;
+
+    setCopied(true);
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+    }
+    resetTimerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      resetTimerRef.current = null;
+    }, COPY_FEEDBACK_MS);
+  };
+
   return (
     <section
       id={chapter.id}
@@ -52,11 +106,33 @@ export function ContactSection({ chapter, contact, lastUpdated }: ContactSection
               {contact.description}
             </p>
 
-            {/* Primary Email Bar (one-click clipboard copy wired in Phase 2) */}
+            {/* Primary Email Bar with One-Click Copy */}
             <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
               <div className="flex items-center justify-center rounded border border-blueprint-border bg-surface px-4 py-2.5 font-mono text-xs text-ink-primary sm:text-sm">
                 {contact.email}
               </div>
+
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className={`inline-flex items-center justify-center gap-2 rounded border px-4 py-2.5 font-mono text-xs font-semibold tracking-[0.1em] transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${
+                  copied
+                    ? 'border-status-live bg-status-live/15 text-status-live'
+                    : 'border-blueprint-border bg-surface text-ink-primary hover:border-blueprint-active hover:text-accent-primary'
+                }`}
+              >
+                {copied ? (
+                  <Check className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                )}
+                <span>
+                  {copied
+                    ? contact.copiedFeedbackLabel
+                    : contact.copyButtonLabel.toUpperCase()}
+                </span>
+              </button>
+
               <a
                 href={`mailto:${contact.email}`}
                 className="inline-flex items-center justify-center gap-2 rounded border border-accent-primary bg-accent-primary px-4 py-2.5 font-mono text-xs font-semibold tracking-[0.1em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
@@ -65,6 +141,10 @@ export function ContactSection({ chapter, contact, lastUpdated }: ContactSection
                 <span>SEND EMAIL</span>
               </a>
             </div>
+
+            <span className="sr-only" role="status" aria-live="polite">
+              {copied ? `${contact.email} copied to clipboard.` : ''}
+            </span>
           </div>
 
           {/* Contact Links */}

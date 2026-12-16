@@ -1,6 +1,5 @@
-import { useState } from 'react';
-import { ScanLine } from 'lucide-react';
 import type { ChapterMeta, ProfileData } from '../../data/cvData';
+import { PhotoRevealLens } from '../interactive/PhotoRevealLens';
 import { ChapterHeader } from './ChapterHeader';
 
 interface AboutSectionProps {
@@ -10,7 +9,6 @@ interface AboutSectionProps {
 
 export function AboutSection({ chapter, profile }: AboutSectionProps) {
   const { about } = profile;
-  const [imageMissing, setImageMissing] = useState(false);
 
   return (
     <section
@@ -61,48 +59,9 @@ export function AboutSection({ chapter, profile }: AboutSectionProps) {
             </div>
           </div>
 
-          {/* 4:5 Blueprint Portrait Frame (upgraded to interactive PhotoRevealLens in Phase 2) */}
+          {/* 4:5 Interactive Photo Reveal Lens */}
           <div className="md:col-span-5">
-            <div className="blueprint-card relative overflow-hidden rounded-lg p-3">
-              {/* Corner brackets */}
-              <span className="pointer-events-none absolute top-0 left-0 z-10 h-4 w-4 border-t-2 border-l-2 border-accent-primary" />
-              <span className="pointer-events-none absolute top-0 right-0 z-10 h-4 w-4 border-t-2 border-r-2 border-accent-primary" />
-              <span className="pointer-events-none absolute bottom-0 left-0 z-10 h-4 w-4 border-b-2 border-l-2 border-accent-primary" />
-              <span className="pointer-events-none absolute right-0 bottom-0 z-10 h-4 w-4 border-r-2 border-b-2 border-accent-primary" />
-
-              <div className="relative aspect-[4/5] w-full overflow-hidden rounded border border-blueprint-border bg-surface">
-                {!imageMissing ? (
-                  <img
-                    src={about.photoReveal.blueprintImageUrl}
-                    alt={about.photoReveal.alt}
-                    onError={() => setImageMissing(true)}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center">
-                    <ScanLine
-                      className="h-10 w-10 text-accent-secondary/75"
-                      strokeWidth={1.5}
-                      aria-hidden="true"
-                    />
-                    <p className="mt-4 font-mono text-xs font-medium tracking-[0.14em] text-ink-primary">
-                      {about.photoReveal.scanLabel}
-                    </p>
-                    <p className="mt-2 font-mono text-[11px] leading-relaxed text-ink-secondary">
-                      [TODO: Add public/assets/photo-blueprint.webp &amp; photo-real.webp (800x1000)]
-                    </p>
-                  </div>
-                )}
-
-                {/* HUD label strip */}
-                <div className="absolute inset-x-3 bottom-3 flex items-center justify-between rounded border border-blueprint-border bg-canvas/85 px-2.5 py-1.5 font-mono text-[10px] tracking-[0.14em]">
-                  <span className="text-accent-primary">{about.photoReveal.scanLabel}</span>
-                  <span className="text-ink-secondary">
-                    {about.photoReveal.toggleLabels.blueprint} / {about.photoReveal.toggleLabels.real}
-                  </span>
-                </div>
-              </div>
-            </div>
+            <PhotoRevealLens config={about.photoReveal} />
           </div>
         </div>
       </div>
