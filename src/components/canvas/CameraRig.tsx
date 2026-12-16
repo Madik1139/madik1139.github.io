@@ -6,14 +6,15 @@ import {
   createInterpolatedSceneState,
   getStaticReducedMotionState,
   interpolateKeyframes,
+  type ViewportTier,
 } from './sceneKeyframes';
 
 interface CameraRigProps {
-  readonly isMobile: boolean;
+  readonly viewport: ViewportTier;
   readonly reducedMotion: boolean;
 }
 
-export function CameraRig({ isMobile, reducedMotion }: CameraRigProps) {
+export function CameraRig({ viewport, reducedMotion }: CameraRigProps) {
   const { camera, invalidate } = useThree();
   const sampleRef = useRef(createInterpolatedSceneState());
   const lookTargetRef = useRef(new THREE.Vector3(0, 0, 0));
@@ -21,16 +22,16 @@ export function CameraRig({ isMobile, reducedMotion }: CameraRigProps) {
   useEffect(() => {
     if (!reducedMotion) return;
 
-    const sample = getStaticReducedMotionState(isMobile, sampleRef.current);
+    const sample = getStaticReducedMotionState(viewport, sampleRef.current);
     camera.position.set(sample.cameraX, sample.cameraY, sample.cameraZ);
     lookTargetRef.current.set(0, sample.objectOffsetY * 0.35, 0);
     camera.lookAt(lookTargetRef.current);
     invalidate();
-  }, [camera, isMobile, reducedMotion, invalidate]);
+  }, [camera, viewport, reducedMotion, invalidate]);
 
   useFrame((_, delta) => {
     if (reducedMotion) {
-      const sample = getStaticReducedMotionState(isMobile, sampleRef.current);
+      const sample = getStaticReducedMotionState(viewport, sampleRef.current);
       camera.position.set(sample.cameraX, sample.cameraY, sample.cameraZ);
       lookTargetRef.current.set(0, sample.objectOffsetY * 0.35, 0);
       camera.lookAt(lookTargetRef.current);
@@ -40,11 +41,11 @@ export function CameraRig({ isMobile, reducedMotion }: CameraRigProps) {
     const dt = Math.min(delta, 0.05);
     const sample = interpolateKeyframes(
       scrollState.progress,
-      isMobile,
+      viewport,
       sampleRef.current
     );
 
-    const pointerInfluence = isMobile ? 0 : 0.24;
+    const pointerInfluence = viewport !== 'desktop' ? 0 : 0.24;
     const targetX = sample.cameraX + scrollState.pointer.x * pointerInfluence;
     const targetY = sample.cameraY + scrollState.pointer.y * (pointerInfluence * 0.7);
     const targetZ = sample.cameraZ;

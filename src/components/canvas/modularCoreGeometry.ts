@@ -9,8 +9,7 @@ export interface CoreGeometries {
   readonly frontendPlateEdges: THREE.EdgesGeometry;
   readonly frontendBar: THREE.BoxGeometry;
   readonly frontendBarEdges: THREE.EdgesGeometry;
-  readonly logicFrameZ: THREE.BoxGeometry;
-  readonly logicFrameX: THREE.BoxGeometry;
+  readonly logicChassis: THREE.ExtrudeGeometry;
   readonly logicOuterEdges: THREE.EdgesGeometry;
   readonly logicInnerEdges: THREE.EdgesGeometry;
   readonly infraBlock: THREE.BoxGeometry;
@@ -41,10 +40,33 @@ export function createCoreGeometries(): CoreGeometries {
   const frontendBar = new THREE.BoxGeometry(1.16, 0.05, 0.16);
   const frontendBarEdges = new THREE.EdgesGeometry(frontendBar);
 
-  // Hollow precision chassis around a 0.94 x 0.94 central aperture so Core_Signal
-  // floats cleanly at (0, 0, 0) with zero mesh interpenetration or coplanar Z-fighting.
-  const logicFrameZ = new THREE.BoxGeometry(1.62, 0.22, 0.34);
-  const logicFrameX = new THREE.BoxGeometry(0.34, 0.22, 0.936);
+  // Single seamless hollow precision chassis around a 0.94 x 0.94 central aperture
+  // so Core_Signal floats cleanly at (0, 0, 0) with zero internal box seams or Z-fighting.
+  const outerHalf = 0.81;
+  const innerHalf = 0.47;
+  const logicShape = new THREE.Shape();
+  logicShape.moveTo(-outerHalf, -outerHalf);
+  logicShape.lineTo(outerHalf, -outerHalf);
+  logicShape.lineTo(outerHalf, outerHalf);
+  logicShape.lineTo(-outerHalf, outerHalf);
+  logicShape.closePath();
+
+  const logicHole = new THREE.Path();
+  logicHole.moveTo(-innerHalf, -innerHalf);
+  logicHole.lineTo(-innerHalf, innerHalf);
+  logicHole.lineTo(innerHalf, innerHalf);
+  logicHole.lineTo(innerHalf, -innerHalf);
+  logicHole.closePath();
+  logicShape.holes.push(logicHole);
+
+  const logicChassis = new THREE.ExtrudeGeometry(logicShape, {
+    depth: 0.22,
+    bevelEnabled: false,
+    curveSegments: 1,
+  });
+  logicChassis.rotateX(Math.PI / 2);
+  logicChassis.translate(0, 0.11, 0);
+
   const logicOuterBox = new THREE.BoxGeometry(1.62, 0.22, 1.62);
   const logicOuterEdges = new THREE.EdgesGeometry(logicOuterBox);
   logicOuterBox.dispose();
@@ -70,8 +92,7 @@ export function createCoreGeometries(): CoreGeometries {
     frontendPlateEdges,
     frontendBar,
     frontendBarEdges,
-    logicFrameZ,
-    logicFrameX,
+    logicChassis,
     logicOuterEdges,
     logicInnerEdges,
     infraBlock,

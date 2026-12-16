@@ -60,7 +60,7 @@ export function App() {
       <SectionJumpRail chapters={cvData.chapters} />
 
       {/* L2 — 6-Chapter CV Content */}
-      <main className="relative z-20 lg:pr-16 2xl:pr-0">
+      <main className="relative z-20 lg:pr-16 xl:pr-24 2xl:pr-0">
         <HeroSection chapter={getChapter('hero')} profile={cvData.profile} />
         <AboutSection chapter={getChapter('about')} profile={cvData.profile} />
         <SkillsSection chapter={getChapter('skills')} skillGroups={cvData.skillGroups} />

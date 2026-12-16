@@ -90,7 +90,9 @@ export function ContactSection({ chapter, contact, lastUpdated }: ContactSection
       className="relative py-24 pb-28 sm:py-32"
     >
       <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-10">
-        <ChapterHeader chapter={chapter} align="center" headingId="contact-heading" />
+        <div className="mx-auto w-fit rounded-lg border border-blueprint-border/50 bg-canvas/80 px-5 py-3 backdrop-blur-sm">
+          <ChapterHeader chapter={chapter} align="center" headingId="contact-heading" />
+        </div>
 
         <div className="blueprint-card relative mt-10 rounded-lg p-6 sm:p-10 lg:mt-28">
           {/* Corner brackets */}

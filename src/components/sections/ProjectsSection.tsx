@@ -112,7 +112,7 @@ export function ProjectsSection({ chapter, projects }: ProjectsSectionProps) {
       ref={sectionRef}
       id={chapter.id}
       aria-labelledby="projects-heading"
-      className="relative py-24 sm:py-32 lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:py-20"
+      className="relative py-24 sm:py-32 lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:pt-24 lg:pb-8 motion-safe:lg:h-screen"
     >
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -154,10 +154,10 @@ export function ProjectsSection({ chapter, projects }: ProjectsSectionProps) {
         </div>
 
         {/* Viewport clips horizontal track on desktop while mobile & reduced-motion remain grid */}
-        <div ref={viewportRef} className="mt-10 overflow-hidden">
+        <div ref={viewportRef} className="mt-10 overflow-hidden lg:mt-6">
           <div
             ref={trackRef}
-            className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 motion-safe:lg:flex motion-safe:lg:w-max motion-safe:lg:flex-nowrap motion-safe:lg:gap-8 motion-safe:lg:will-change-transform"
+            className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 motion-safe:lg:flex motion-safe:lg:w-max motion-safe:lg:flex-nowrap motion-safe:lg:gap-6 motion-safe:lg:will-change-transform"
           >
             {projects.map((project, index) => (
               <ProjectCard

@@ -34,9 +34,9 @@ export const SCENE_KEYFRAMES: readonly SceneKeyframe[] = [
   {
     // 00 Hero: Wireframe blueprint framed inside right CORE_STAGE reticle on desktop
     progress: 0.0,
-    cameraPos: [-0.3, 0.35, 5.4],
-    objectOffsetX: 1.05,
-    objectOffsetY: 0.0,
+    cameraPos: [-0.25, 0.3, 6.7],
+    objectOffsetX: 1.75,
+    objectOffsetY: 0.04,
     explodeFactor: 0.0,
     wireframeBlend: 1.0,
     coreEmissive: 0.35,
@@ -101,11 +101,11 @@ export const SCENE_KEYFRAMES: readonly SceneKeyframe[] = [
     progress: 1.0,
     cameraPos: [0, 0.45, 5.2],
     objectOffsetX: 0.0,
-    objectOffsetY: 0.72,
+    objectOffsetY: 0.56,
     explodeFactor: 0.0,
     wireframeBlend: 0.0,
     coreEmissive: 2.0,
-    baseRotationY: 5.5,
+    baseRotationY: 5.92,
     baseRotationX: 0.15,
     sceneDim: 1.0,
   },
@@ -134,22 +134,26 @@ export function createInterpolatedSceneState(): InterpolatedSceneState {
  * Freezes scroll-driven camera motion and exploded-view transitions into a
  * calm, high-contrast architectural silhouette behind the CV text.
  */
+export type ViewportTier = 'mobile' | 'tablet' | 'desktop';
+
 export function getStaticReducedMotionState(
-  isMobile: boolean,
+  viewport: ViewportTier,
   out: InterpolatedSceneState = createInterpolatedSceneState()
 ): InterpolatedSceneState {
+  const isCompact = viewport !== 'desktop';
+  const isMobile = viewport === 'mobile';
   out.cameraX = 0;
-  out.cameraY = isMobile ? 0.25 : 0.35;
-  out.cameraZ = isMobile ? 7.0 : 5.4;
+  out.cameraY = isMobile ? 0.25 : viewport === 'tablet' ? 0.28 : 0.35;
+  out.cameraZ = isMobile ? 7.0 : viewport === 'tablet' ? 6.6 : 5.4;
   out.objectOffsetX = 0;
-  out.objectOffsetY = isMobile ? 0.1 : 0;
+  out.objectOffsetY = isCompact ? 0.08 : 0;
   out.explodeFactor = 0.08;
   out.wireframeBlend = 0.22;
   out.coreEmissive = 1.15;
   out.baseRotationY = 0.58;
   out.baseRotationX = 0.18;
-  out.sceneDim = isMobile ? 0.54 : 0.85;
-  out.objectScale = isMobile ? 0.56 : 1.0;
+  out.sceneDim = isMobile ? 0.54 : viewport === 'tablet' ? 0.62 : 0.85;
+  out.objectScale = isMobile ? 0.56 : viewport === 'tablet' ? 0.72 : 1.0;
   out.projectAccentWeight = 0;
   return out;
 }
@@ -180,7 +184,7 @@ function computeProjectAccentWeight(progress: number): number {
  */
 export function interpolateKeyframes(
   rawProgress: number,
-  isMobile: boolean,
+  viewport: ViewportTier,
   out: InterpolatedSceneState = createInterpolatedSceneState()
 ): InterpolatedSceneState {
   const progress = Math.max(0, Math.min(1, rawProgress));
@@ -215,21 +219,28 @@ export function interpolateKeyframes(
   const offsetX = lerp(startFrame.objectOffsetX, endFrame.objectOffsetX, localT);
   const offsetY = lerp(startFrame.objectOffsetY, endFrame.objectOffsetY, localT);
 
-  out.cameraX = isMobile ? 0 : camX;
-  out.cameraY = isMobile ? camY * 0.65 : camY;
-  out.cameraZ = isMobile ? camZ + 1.9 : camZ;
+  const isMobile = viewport === 'mobile';
+  const isTablet = viewport === 'tablet';
+  const isCompact = viewport !== 'desktop';
 
-  out.objectOffsetX = isMobile ? 0 : offsetX;
-  out.objectOffsetY = isMobile ? offsetY + 0.1 : offsetY;
+  out.cameraX = isCompact ? 0 : camX;
+  out.cameraY = isMobile ? camY * 0.65 : isTablet ? camY * 0.72 : camY;
+  out.cameraZ = isMobile ? camZ + 1.9 : isTablet ? camZ + 1.5 : camZ;
+
+  out.objectOffsetX = isCompact ? 0 : offsetX;
+  out.objectOffsetY = isMobile ? offsetY + 0.1 : isTablet ? offsetY + 0.08 : offsetY;
   out.explodeFactor = lerp(startFrame.explodeFactor, endFrame.explodeFactor, localT);
   out.wireframeBlend = lerp(startFrame.wireframeBlend, endFrame.wireframeBlend, localT);
   out.coreEmissive = lerp(startFrame.coreEmissive, endFrame.coreEmissive, localT);
   out.baseRotationY = lerp(startFrame.baseRotationY, endFrame.baseRotationY, localT);
   out.baseRotationX = lerp(startFrame.baseRotationX, endFrame.baseRotationX, localT);
+  const mobileDimMultiplier = 0.54 + out.wireframeBlend * 0.18;
   out.sceneDim = isMobile
-    ? lerp(startFrame.sceneDim, endFrame.sceneDim, localT) * 0.54
-    : lerp(startFrame.sceneDim, endFrame.sceneDim, localT);
-  out.objectScale = isMobile ? 0.56 : 1.0;
+    ? lerp(startFrame.sceneDim, endFrame.sceneDim, localT) * mobileDimMultiplier
+    : isTablet
+      ? lerp(startFrame.sceneDim, endFrame.sceneDim, localT) * 0.62
+      : lerp(startFrame.sceneDim, endFrame.sceneDim, localT);
+  out.objectScale = isMobile ? 0.56 : isTablet ? 0.72 : 1.0;
   out.projectAccentWeight = computeProjectAccentWeight(progress);
 
   return out;

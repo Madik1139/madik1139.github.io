@@ -18,10 +18,11 @@ import {
   createInterpolatedSceneState,
   getStaticReducedMotionState,
   interpolateKeyframes,
+  type ViewportTier,
 } from './sceneKeyframes';
 
 export interface ModularCoreProps {
-  readonly isMobile: boolean;
+  readonly viewport: ViewportTier;
   readonly reducedMotion: boolean;
 }
 
@@ -71,13 +72,14 @@ function createProceduralResources(): ProceduralResources {
         opacity: 0.55,
       }),
       logicSolid: new THREE.MeshStandardMaterial({
-        color: CORE_COLORS.slateElevated,
+        color: CORE_COLORS.slateBase,
         emissive: CORE_COLORS.accentAmber,
-        emissiveIntensity: 0.06,
-        metalness: 0.42,
-        roughness: 0.42,
+        emissiveIntensity: 0.02,
+        metalness: 0.24,
+        roughness: 0.64,
         transparent: true,
         opacity: 0.08,
+        depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: 1,
         polygonOffsetUnits: 1,
@@ -109,7 +111,7 @@ function disposeProceduralResources(resources: ProceduralResources): void {
  * - Layer_Infra
  * - Core_Signal
  */
-export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCoreProps) {
+export function ProceduralModularCore({ viewport, reducedMotion }: ModularCoreProps) {
   const { invalidate } = useThree();
   const rootRef = useRef<THREE.Group>(null);
   const shellOuterRef = useRef<THREE.Group>(null);
@@ -169,15 +171,23 @@ export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCorePr
     };
 
     if (reducedMotion && nodesRef.current) {
-      const staticSample = getStaticReducedMotionState(isMobile, sampleRef.current);
-      animateModularCoreFrame(nodesRef.current, palette, staticSample, 0, 0.016, isMobile, true);
+      const staticSample = getStaticReducedMotionState(viewport, sampleRef.current);
+      animateModularCoreFrame(
+        nodesRef.current,
+        palette,
+        staticSample,
+        0,
+        0.016,
+        viewport !== 'desktop',
+        true
+      );
       invalidate();
     }
 
     return () => {
       nodesRef.current = null;
     };
-  }, [sharedShellMaterials, isMobile, reducedMotion, palette, invalidate]);
+  }, [sharedShellMaterials, viewport, reducedMotion, palette, invalidate]);
 
   useEffect(() => {
     if (disposedRef.current) {
@@ -198,8 +208,8 @@ export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCorePr
 
     const dt = Math.min(delta, 0.05);
     const sample = reducedMotion
-      ? getStaticReducedMotionState(isMobile, sampleRef.current)
-      : interpolateKeyframes(scrollState.progress, isMobile, sampleRef.current);
+      ? getStaticReducedMotionState(viewport, sampleRef.current)
+      : interpolateKeyframes(scrollState.progress, viewport, sampleRef.current);
 
     animateModularCoreFrame(
       nodes,
@@ -207,7 +217,7 @@ export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCorePr
       sample,
       state.clock.getElapsedTime(),
       dt,
-      isMobile,
+      viewport !== 'desktop',
       reducedMotion
     );
   });
@@ -262,13 +272,14 @@ export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCorePr
         <mesh geometry={geometries.frontendPlate}>
           <meshStandardMaterial
             ref={frontendSolidMatRef}
-            color={CORE_COLORS.slateElevated}
+            color={CORE_COLORS.slateBase}
             emissive={CORE_COLORS.accentCyan}
-            emissiveIntensity={0.06}
-            metalness={0.35}
-            roughness={0.44}
+            emissiveIntensity={0.02}
+            metalness={0.24}
+            roughness={0.64}
             transparent
             opacity={0.08}
+            depthWrite={false}
             polygonOffset
             polygonOffsetFactor={1}
             polygonOffsetUnits={1}
@@ -304,26 +315,10 @@ export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCorePr
         />
       </group>
 
-      {/* 3. Layer_Logic (Hollow precision chassis framing Core_Signal without interpenetration) */}
+      {/* 3. Layer_Logic (Seamless hollow precision chassis framing Core_Signal) */}
       <group ref={layerLogicRef} name="Layer_Logic" position={[0, 0, 0]}>
         <mesh
-          position={[0, 0, 0.64]}
-          geometry={geometries.logicFrameZ}
-          material={sharedShellMaterials.logicSolid}
-        />
-        <mesh
-          position={[0, 0, -0.64]}
-          geometry={geometries.logicFrameZ}
-          material={sharedShellMaterials.logicSolid}
-        />
-        <mesh
-          position={[0.64, 0, 0]}
-          geometry={geometries.logicFrameX}
-          material={sharedShellMaterials.logicSolid}
-        />
-        <mesh
-          position={[-0.64, 0, 0]}
-          geometry={geometries.logicFrameX}
+          geometry={geometries.logicChassis}
           material={sharedShellMaterials.logicSolid}
         />
         <lineSegments
@@ -341,13 +336,14 @@ export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCorePr
         <mesh geometry={geometries.infraBlock}>
           <meshStandardMaterial
             ref={infraSolidMatRef}
-            color={CORE_COLORS.slateElevated}
+            color={CORE_COLORS.slateBase}
             emissive={CORE_COLORS.accentCyan}
-            emissiveIntensity={0.05}
-            metalness={0.42}
-            roughness={0.46}
+            emissiveIntensity={0.02}
+            metalness={0.26}
+            roughness={0.66}
             transparent
             opacity={0.08}
+            depthWrite={false}
             polygonOffset
             polygonOffsetFactor={1}
             polygonOffsetUnits={1}
@@ -399,8 +395,8 @@ export function ProceduralModularCore({ isMobile, reducedMotion }: ModularCorePr
         <pointLight
           ref={coreLightRef}
           color={CORE_COLORS.accentAmber}
-          intensity={0.9}
-          distance={5.5}
+          intensity={0.75}
+          distance={3.2}
           decay={2}
         />
       </group>

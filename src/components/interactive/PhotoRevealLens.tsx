@@ -213,22 +213,22 @@ export function PhotoRevealLens({ config }: PhotoRevealLensProps) {
           onMouseMove={(event) => event.stopPropagation()}
           onTouchStart={(event) => event.stopPropagation()}
           onTouchMove={(event) => event.stopPropagation()}
-          className="absolute inset-x-3 bottom-3 z-20 flex items-center justify-between gap-2 rounded border border-blueprint-border bg-canvas/90 px-2.5 py-1.5 backdrop-blur-sm"
+          className="absolute inset-x-3 bottom-3 z-20 flex items-center justify-center gap-2 rounded border border-blueprint-border bg-canvas/90 px-2.5 py-1.5 backdrop-blur-sm xl:justify-between"
         >
-          <span className="truncate font-mono text-[10px] font-medium tracking-[0.14em] text-accent-primary">
+          <span className="hidden truncate font-mono text-[10px] font-medium tracking-[0.14em] text-accent-primary xl:inline">
             {config.scanLabel}
           </span>
 
           <div
             role="group"
             aria-label="Portrait display mode"
-            className="inline-flex shrink-0 items-center rounded border border-blueprint-border bg-surface p-0.5 font-mono text-[10px] tracking-[0.12em]"
+            className="inline-flex shrink-0 items-center rounded border border-blueprint-border bg-surface p-0.5 font-mono text-[11px] tracking-[0.12em] lg:text-[10px]"
           >
             <button
               type="button"
               aria-pressed={mode === 'blueprint'}
               onClick={() => setMode('blueprint')}
-              className={`rounded-sm px-2 py-0.5 transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary ${
+              className={`inline-flex min-h-[44px] items-center rounded-sm px-3 py-2 transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary lg:min-h-0 lg:px-2.5 lg:py-1 ${
                 mode === 'blueprint'
                   ? 'bg-accent-primary font-semibold text-canvas'
                   : 'text-ink-secondary hover:text-ink-primary'
@@ -243,7 +243,7 @@ export function PhotoRevealLens({ config }: PhotoRevealLensProps) {
                 setMode('real');
                 setIsScanning(false);
               }}
-              className={`rounded-sm px-2 py-0.5 transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary ${
+              className={`inline-flex min-h-[44px] items-center rounded-sm px-3 py-2 transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary lg:min-h-0 lg:px-2.5 lg:py-1 ${
                 mode === 'real'
                   ? 'bg-accent-primary font-semibold text-canvas'
                   : 'text-ink-secondary hover:text-ink-primary'

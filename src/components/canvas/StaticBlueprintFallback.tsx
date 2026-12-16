@@ -62,7 +62,8 @@ export function StaticBlueprintFallback() {
           points="320,342 444,414 320,486 196,414"
           fill="#0F172A"
           fillOpacity="0.65"
-          stroke="#64748B"
+          stroke="#94A3B8"
+          strokeOpacity="0.65"
           strokeWidth="1.25"
         />
 

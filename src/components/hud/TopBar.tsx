@@ -1,9 +1,13 @@
-import type { MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Download } from 'lucide-react';
 import { hasPublicAsset } from '../../data/assetPaths';
 import type { ChapterId, ChapterMeta, ProfileData } from '../../data/cvData';
 import { getPrefersReducedMotion } from '../../hooks/useReducedMotion';
-import { scrollToTarget } from '../../state/scrollStore';
+import {
+  scrollState,
+  scrollToTarget,
+  subscribeActiveChapter,
+} from '../../state/scrollStore';
 
 interface TopBarProps {
   readonly profile: ProfileData;
@@ -19,6 +23,29 @@ const AVAILABILITY_DOT_COLOR: Record<ProfileData['availability']['state'], strin
 export function TopBar({ profile, chapters }: TopBarProps) {
   const dotClass = AVAILABILITY_DOT_COLOR[profile.availability.state];
   const hasResumePdf = hasPublicAsset(profile.resumePdf.url);
+  const [activeIndex, setActiveIndex] = useState<number>(scrollState.activeChapter);
+  const mobileNavRef = useRef<HTMLElement | null>(null);
+  const mobileLinkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+
+  useEffect(() => {
+    setActiveIndex(scrollState.activeChapter);
+    return subscribeActiveChapter((nextIndex) => {
+      setActiveIndex(nextIndex);
+    });
+  }, []);
+
+  useEffect(() => {
+    const nav = mobileNavRef.current;
+    const activeLink = mobileLinkRefs.current[activeIndex];
+    if (!nav || !activeLink || nav.scrollWidth <= nav.clientWidth) return;
+
+    const targetLeft =
+      activeLink.offsetLeft - (nav.clientWidth - activeLink.offsetWidth) / 2;
+    nav.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: getPrefersReducedMotion() ? 'auto' : 'smooth',
+    });
+  }, [activeIndex]);
 
   const handleAnchorClick = (event: MouseEvent<HTMLAnchorElement>, chapterId: ChapterId) => {
     event.preventDefault();
@@ -47,17 +74,25 @@ export function TopBar({ profile, chapters }: TopBarProps) {
           aria-label="Primary chapters"
           className="hidden items-center gap-1 lg:flex"
         >
-          {chapters.map((chapter) => (
-            <a
-              key={chapter.id}
-              href={`#${chapter.id}`}
-              onClick={(event) => handleAnchorClick(event, chapter.id)}
-              className="rounded px-2.5 py-1.5 font-mono text-[11px] tracking-[0.12em] text-ink-secondary transition-colors duration-200 ease-mechanical hover:bg-surface hover:text-ink-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
-            >
-              <span className="mr-1 text-accent-secondary/80">{chapter.code}</span>
-              {chapter.navLabel.toUpperCase()}
-            </a>
-          ))}
+          {chapters.map((chapter, index) => {
+            const isActive = index === activeIndex;
+            return (
+              <a
+                key={chapter.id}
+                href={`#${chapter.id}`}
+                aria-current={isActive ? 'location' : undefined}
+                onClick={(event) => handleAnchorClick(event, chapter.id)}
+                className={`rounded px-2.5 py-1.5 font-mono text-[11px] tracking-[0.12em] transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary ${
+                  isActive
+                    ? 'bg-surface text-accent-primary'
+                    : 'text-ink-secondary hover:bg-surface hover:text-ink-primary'
+                }`}
+              >
+                <span className="mr-1 text-accent-secondary/80">{chapter.code}</span>
+                {chapter.navLabel.toUpperCase()}
+              </a>
+            );
+          })}
         </nav>
 
         {/* Right: Availability indicator + Download PDF CTA */}
@@ -95,20 +130,32 @@ export function TopBar({ profile, chapters }: TopBarProps) {
 
       {/* Compact horizontal chapter strip for mobile / tablet (< lg) */}
       <nav
+        ref={mobileNavRef}
         aria-label="Mobile chapters"
-        className="scrollbar-none flex items-center gap-1 overflow-x-auto border-t border-blueprint-border/60 px-4 py-1.5 lg:hidden"
+        className="scrollbar-none flex items-center gap-1 overflow-x-auto border-t border-blueprint-border/60 px-4 py-0.5 lg:hidden"
       >
-        {chapters.map((chapter) => (
-          <a
-            key={chapter.id}
-            href={`#${chapter.id}`}
-            onClick={(event) => handleAnchorClick(event, chapter.id)}
-            className="shrink-0 rounded px-2 py-1 font-mono text-[11px] tracking-[0.1em] text-ink-secondary transition-colors hover:bg-surface hover:text-ink-primary"
-          >
-            <span className="mr-1 text-accent-secondary">{chapter.code}</span>
-            {chapter.navLabel}
-          </a>
-        ))}
+        {chapters.map((chapter, index) => {
+          const isActive = index === activeIndex;
+          return (
+            <a
+              key={chapter.id}
+              ref={(el) => {
+                mobileLinkRefs.current[index] = el;
+              }}
+              href={`#${chapter.id}`}
+              aria-current={isActive ? 'location' : undefined}
+              onClick={(event) => handleAnchorClick(event, chapter.id)}
+              className={`inline-flex min-h-[44px] shrink-0 items-center rounded border px-2.5 py-2 font-mono text-[11px] tracking-[0.1em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary ${
+                isActive
+                  ? 'border-blueprint-active bg-surface text-accent-primary'
+                  : 'border-transparent text-ink-secondary hover:bg-surface hover:text-ink-primary'
+              }`}
+            >
+              <span className="mr-1 text-accent-secondary">{chapter.code}</span>
+              {chapter.navLabel}
+            </a>
+          );
+        })}
       </nav>
     </header>
   );

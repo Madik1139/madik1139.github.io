@@ -7,7 +7,7 @@ export const CORE_COLORS = {
   slateBase: '#1E293B',
   slateDark: '#1E293B',
   slateElevated: '#273549',
-  slateRim: '#334155',
+  slateRim: '#273549',
   accentAmber: '#F59E0B',
   accentCyan: '#38BDF8',
   borderSlate: '#94A3B8',
@@ -103,6 +103,7 @@ function updateLayerMaterials(
     dt,
     snap
   );
+  solidMat.depthWrite = solidMat.opacity > 0.72;
   solidMat.emissiveIntensity = dampOrSnap(
     solidMat.emissiveIntensity,
     active ? activeEmissive : idleEmissive,
@@ -258,8 +259,8 @@ export function animateModularCoreFrame(
     palette.slateBorder,
     solidVisibility,
     wireVisibility,
-    0.12 * solidFactor,
-    0.36,
+    0.025 * solidFactor,
+    0.42,
     dampFactor,
     dt,
     snap
@@ -274,7 +275,7 @@ export function animateModularCoreFrame(
     );
     nodes.frontendBarMat.emissiveIntensity = dampOrSnap(
       nodes.frontendBarMat.emissiveIntensity,
-      highlight === 'frontend' ? 0.55 : 0.18 * solidFactor + 0.06,
+      highlight === 'frontend' ? 0.55 : 0.06 * solidFactor + 0.02,
       8,
       dt,
       snap
@@ -288,8 +289,8 @@ export function animateModularCoreFrame(
     palette.slateBorder,
     solidVisibility,
     wireVisibility,
-    0.16 * solidFactor,
-    0.42,
+    0.03 * solidFactor,
+    0.48,
     dampFactor,
     dt,
     snap
@@ -302,8 +303,8 @@ export function animateModularCoreFrame(
     palette.slateBorder,
     solidVisibility,
     wireVisibility,
-    0.12 * solidFactor,
-    0.36,
+    0.025 * solidFactor,
+    0.42,
     dampFactor,
     dt,
     snap
@@ -361,7 +362,7 @@ export function animateModularCoreFrame(
     lerpOrSnapColor(nodes.coreLight.color, palette.blendedCore, 6, dt, snap);
     nodes.coreLight.intensity = dampOrSnap(
       nodes.coreLight.intensity,
-      sample.coreEmissive * 2.1 * sample.sceneDim,
+      sample.coreEmissive * 1.4 * sample.sceneDim,
       dampFactor,
       dt,
       snap

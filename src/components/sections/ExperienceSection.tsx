@@ -146,7 +146,7 @@ export function ExperienceSection({ chapter, experiences }: ExperienceSectionPro
                         onClick={() => toggleItem(item.id)}
                         aria-expanded={isExpanded}
                         aria-controls={panelId}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded border border-blueprint-border bg-surface px-2.5 py-1.5 font-mono text-[11px] tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                        className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded border border-blueprint-border bg-surface px-3 py-2 font-mono text-[11px] tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary lg:min-h-0 lg:px-2.5 lg:py-1.5"
                       >
                         <span>{isExpanded ? 'COLLAPSE' : 'DETAILS'}</span>
                         <ChevronDown

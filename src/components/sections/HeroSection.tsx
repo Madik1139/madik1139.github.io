@@ -26,7 +26,7 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
     >
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-10">
         {/* Left: Editorial Prolog */}
-        <div className="flex flex-col items-start gap-6 rounded-lg bg-canvas/70 p-4 backdrop-blur-sm sm:rounded-none sm:bg-transparent sm:p-0 sm:backdrop-blur-none lg:col-span-7">
+        <div className="flex flex-col items-start gap-6 rounded-lg bg-canvas/75 p-4 backdrop-blur-sm sm:p-6 lg:col-span-7 lg:rounded-none lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
           <div className="inline-flex flex-wrap items-center gap-3 font-mono text-xs font-medium tracking-[0.16em]">
             <span className="text-accent-primary">{chapter.code} //</span>
             <span className="text-accent-secondary">{chapter.blueprintSubtitle}</span>
@@ -95,8 +95,8 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
           </div>
         </div>
 
-        {/* Right: Transparent Technical Reticle framing the live 3D Modular Core */}
-        <div className="lg:col-span-5">
+        {/* Right: Transparent Technical Reticle framing the live 3D Modular Core (desktop only) */}
+        <div className="hidden lg:col-span-5 lg:block">
           <div className="relative rounded-lg border border-blueprint-border/70 bg-canvas/25 p-5">
             {/* Corner brackets */}
             <span className="pointer-events-none absolute top-0 left-0 h-4 w-4 border-t-2 border-l-2 border-accent-primary" />
@@ -115,7 +115,7 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 border-t border-blueprint-border pt-3 font-mono text-[11px] tracking-[0.12em] text-ink-secondary">
+            <div className="grid grid-cols-3 gap-2 rounded border border-blueprint-border/70 bg-canvas/75 px-3 py-2.5 font-mono text-[11px] tracking-[0.12em] text-ink-secondary backdrop-blur-sm">
               <div>
                 <span className="block text-ink-secondary/85">STATUS</span>
                 <span className="text-status-live">{profile.availability.state.toUpperCase()}</span>

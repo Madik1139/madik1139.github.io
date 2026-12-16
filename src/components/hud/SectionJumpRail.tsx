@@ -52,7 +52,7 @@ export function SectionJumpRail({ chapters }: SectionJumpRailProps) {
                 {/* Floating label revealed on hover/focus */}
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute right-full mr-2.5 whitespace-nowrap rounded border border-blueprint-border bg-canvas/95 px-2.5 py-1 text-[10px] font-medium tracking-[0.14em] text-ink-primary opacity-0 transition-opacity duration-200 ease-mechanical group-hover:opacity-100 group-focus-visible:opacity-100"
+                  className="pointer-events-none absolute right-full mr-2 whitespace-nowrap rounded border border-blueprint-border bg-canvas/95 px-2 py-0.5 text-[10px] font-medium tracking-[0.12em] text-ink-primary opacity-0 transition-opacity duration-200 ease-mechanical group-hover:opacity-100 group-focus-visible:opacity-100"
                 >
                   {chapter.navLabel.toUpperCase()}
                 </span>

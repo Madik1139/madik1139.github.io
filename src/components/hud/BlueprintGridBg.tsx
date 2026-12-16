@@ -76,11 +76,11 @@ export function BlueprintGridBg() {
       {/* Perimeter technical frame hairlines (Opsi A: tight edge inset, subtle slate) */}
       <div className="absolute inset-x-2 top-20 bottom-4 border border-blueprint-border/60 sm:inset-x-3 lg:inset-x-6" />
 
-      {/* Corner calibration markers */}
-      <div className="absolute left-5 bottom-6 hidden font-mono text-[11px] tracking-[0.18em] text-ink-secondary/75 sm:block lg:left-9">
+      {/* Corner calibration markers (shown only on wide >= 2xl margins to avoid card overlap) */}
+      <div className="absolute left-9 bottom-6 hidden font-mono text-[11px] tracking-[0.18em] text-ink-secondary/50 2xl:block">
         SYS // LIVING_BLUEPRINT_V1
       </div>
-      <div className="absolute right-5 bottom-6 hidden font-mono text-[11px] tracking-[0.18em] text-ink-secondary/75 sm:block lg:right-9">
+      <div className="absolute right-9 bottom-6 hidden font-mono text-[11px] tracking-[0.18em] text-ink-secondary/50 2xl:block">
         GRID: 32PX / 160PX
       </div>
     </div>

@@ -57,7 +57,7 @@ function SkillModuleCard({
       }}
       onBlur={onDeactivate}
       onClick={() => onToggle(group.meshTarget)}
-      className={`blueprint-card rounded-lg p-6 transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${
+      className={`blueprint-card rounded-lg p-5 transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:p-6 lg:p-5 ${
         isHighlighted
           ? 'border-blueprint-active bg-surface/85'
           : 'hover:border-blueprint-active'
@@ -166,6 +166,59 @@ export function SkillsSection({ chapter, skillGroups }: SkillsSectionProps) {
               onDeactivate={handleDeactivate}
             />
           ))}
+
+          {/* Balancing architectural legend card when skill group count is odd (desktop only) */}
+          {skillGroups.length % 2 === 1 ? (
+            <aside
+              aria-label="3D architecture inspection legend"
+              className="blueprint-card hidden rounded-lg p-5 lg:col-start-9 lg:col-span-4 lg:row-start-2 lg:flex lg:flex-col lg:justify-between lg:gap-4"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-blueprint-border pb-3 font-mono text-xs tracking-[0.14em]">
+                <span className="text-accent-secondary">SYS // LAYER_MAP</span>
+                <span className="tabular-nums-strict text-ink-secondary">
+                  0{skillGroups.length} MODULES
+                </span>
+              </div>
+
+              <dl className="space-y-2 font-mono text-[11px] tracking-[0.1em]">
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-ink-secondary">UPPER (+Y)</dt>
+                  <dd
+                    className={
+                      activeLayer === 'frontend' ? 'text-accent-primary' : 'text-accent-secondary'
+                    }
+                  >
+                    Layer_Frontend
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-ink-secondary">CENTER (00)</dt>
+                  <dd
+                    className={
+                      activeLayer === 'logic' ? 'text-accent-primary' : 'text-ink-primary'
+                    }
+                  >
+                    Layer_Logic
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-ink-secondary">BASE (-Y)</dt>
+                  <dd
+                    className={
+                      activeLayer === 'infra' ? 'text-accent-primary' : 'text-accent-secondary'
+                    }
+                  >
+                    Layer_Infra
+                  </dd>
+                </div>
+              </dl>
+
+              <p className="border-t border-blueprint-border pt-3 text-xs leading-[1.6] text-ink-secondary">
+                Hover, focus, or click any module card to isolate and illuminate its matching 3D
+                structural plate.
+              </p>
+            </aside>
+          ) : null}
 
           {/* Transparent spatial corridor framing the live exploded 3D ModularCore */}
           <div className="pointer-events-none hidden lg:col-start-5 lg:col-span-4 lg:row-start-1 lg:row-span-2 lg:flex lg:min-h-[480px] lg:flex-col lg:items-center lg:justify-between lg:py-4">

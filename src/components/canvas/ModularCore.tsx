@@ -74,7 +74,7 @@ interface GlbModularCoreProps extends ModularCoreProps {
  * `Layer_Logic`, `Layer_Infra`, `Core_Signal`). Falls back cleanly to the
  * procedural geometry if the model omits any required contract node.
  */
-function GlbModularCore({ url, isMobile, reducedMotion }: GlbModularCoreProps) {
+function GlbModularCore({ url, viewport, reducedMotion }: GlbModularCoreProps) {
   const gltf = useGLTF(url, DRACO_DECODER_CONFIG);
   const { invalidate } = useThree();
   const rootRef = useRef<THREE.Group>(null);
@@ -107,7 +107,7 @@ function GlbModularCore({ url, isMobile, reducedMotion }: GlbModularCoreProps) {
 
   useLayoutEffect(() => {
     if (!prepared || !rootRef.current || !reducedMotion) return;
-    const staticSample = getStaticReducedMotionState(isMobile, sampleRef.current);
+    const staticSample = getStaticReducedMotionState(viewport, sampleRef.current);
     animateGlbCoreFrame(
       rootRef.current,
       prepared,
@@ -116,19 +116,19 @@ function GlbModularCore({ url, isMobile, reducedMotion }: GlbModularCoreProps) {
       staticSample,
       0,
       0.016,
-      isMobile,
+      viewport !== 'desktop',
       true
     );
     invalidate();
-  }, [prepared, isMobile, reducedMotion, palette, invalidate]);
+  }, [prepared, viewport, reducedMotion, palette, invalidate]);
 
   useFrame((state, delta) => {
     if (!prepared || !rootRef.current) return;
 
     const dt = Math.min(delta, 0.05);
     const sample = reducedMotion
-      ? getStaticReducedMotionState(isMobile, sampleRef.current)
-      : interpolateKeyframes(scrollState.progress, isMobile, sampleRef.current);
+      ? getStaticReducedMotionState(viewport, sampleRef.current)
+      : interpolateKeyframes(scrollState.progress, viewport, sampleRef.current);
 
     animateGlbCoreFrame(
       rootRef.current,
@@ -138,13 +138,13 @@ function GlbModularCore({ url, isMobile, reducedMotion }: GlbModularCoreProps) {
       sample,
       state.clock.getElapsedTime(),
       dt,
-      isMobile,
+      viewport !== 'desktop',
       reducedMotion
     );
   });
 
   if (!prepared) {
-    return <ProceduralModularCore isMobile={isMobile} reducedMotion={reducedMotion} />;
+    return <ProceduralModularCore viewport={viewport} reducedMotion={reducedMotion} />;
   }
 
   return (
@@ -167,13 +167,13 @@ function GlbModularCore({ url, isMobile, reducedMotion }: GlbModularCoreProps) {
  * `public/models/modular-core.glb` exists at build/dev time, and silently falls
  * back to `ProceduralModularCore` with zero network 404 requests otherwise.
  */
-export function ModularCore({ isMobile, reducedMotion }: ModularCoreProps) {
+export function ModularCore({ viewport, reducedMotion }: ModularCoreProps) {
   if (!HAS_GLB_MODEL) {
-    return <ProceduralModularCore isMobile={isMobile} reducedMotion={reducedMotion} />;
+    return <ProceduralModularCore viewport={viewport} reducedMotion={reducedMotion} />;
   }
 
   const proceduralFallback = (
-    <ProceduralModularCore isMobile={isMobile} reducedMotion={reducedMotion} />
+    <ProceduralModularCore viewport={viewport} reducedMotion={reducedMotion} />
   );
 
   return (
@@ -181,7 +181,7 @@ export function ModularCore({ isMobile, reducedMotion }: ModularCoreProps) {
       <Suspense fallback={proceduralFallback}>
         <GlbModularCore
           url={GLB_MODEL_URL}
-          isMobile={isMobile}
+          viewport={viewport}
           reducedMotion={reducedMotion}
         />
       </Suspense>

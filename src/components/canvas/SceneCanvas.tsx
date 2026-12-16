@@ -4,35 +4,47 @@ import { Environment, Lightformer } from '@react-three/drei';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { CameraRig } from './CameraRig';
 import { ModularCore } from './ModularCore';
+import type { ViewportTier } from './sceneKeyframes';
 import { StaticBlueprintFallback } from './StaticBlueprintFallback';
 
 interface SceneCanvasProps {
   readonly reducedMotion?: boolean;
 }
 
-function useIsMobileViewport(): boolean {
-  const [isMobile, setIsMobile] = useState(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return false;
-    }
-    return window.matchMedia('(max-width: 767px)').matches;
-  });
+function resolveViewportTier(): ViewportTier {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return 'desktop';
+  }
+  if (window.matchMedia('(max-width: 767px)').matches) {
+    return 'mobile';
+  }
+  if (window.matchMedia('(max-width: 1023px)').matches) {
+    return 'tablet';
+  }
+  return 'desktop';
+}
+
+function useViewportTier(): ViewportTier {
+  const [viewport, setViewport] = useState<ViewportTier>(resolveViewportTier);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       return;
     }
     const mobileQuery = window.matchMedia('(max-width: 767px)');
-    const sync = () => setIsMobile(mobileQuery.matches);
+    const tabletQuery = window.matchMedia('(max-width: 1023px)');
+    const sync = () => setViewport(resolveViewportTier());
 
     sync();
     mobileQuery.addEventListener('change', sync);
+    tabletQuery.addEventListener('change', sync);
     return () => {
       mobileQuery.removeEventListener('change', sync);
+      tabletQuery.removeEventListener('change', sync);
     };
   }, []);
 
-  return isMobile;
+  return viewport;
 }
 
 /**
@@ -43,7 +55,8 @@ function useIsMobileViewport(): boolean {
 export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasProps = {}) {
   const detectedReducedMotion = useReducedMotion();
   const reducedMotion = reducedMotionProp ?? detectedReducedMotion;
-  const isMobile = useIsMobileViewport();
+  const viewport = useViewportTier();
+  const isCompactViewport = viewport !== 'desktop';
 
   const [contextLost, setContextLost] = useState(false);
   const canvasElRef = useRef<HTMLCanvasElement | null>(null);
@@ -81,7 +94,7 @@ export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasPro
     >
         <Canvas
           frameloop={reducedMotion ? 'demand' : 'always'}
-          dpr={isMobile ? [1, 1.5] : [1, 2]}
+          dpr={isCompactViewport ? [1, 1.5] : [1, 2]}
           shadows={false}
           camera={{ fov: 38, near: 0.1, far: 50, position: [0, 0.4, 5.2] }}
           gl={{
@@ -102,16 +115,16 @@ export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasPro
           }}
         >
           {/* Lightweight directional + ambient rig (zero real-time shadow maps) */}
-          <ambientLight intensity={0.85} color="#94A3B8" />
-          <directionalLight position={[5, 7, 6]} intensity={1.55} color="#F1F5F9" />
-          <directionalLight position={[-6, 3, -5]} intensity={1.1} color="#38BDF8" />
-          <directionalLight position={[2, -5, 3]} intensity={0.65} color="#F59E0B" />
+          <ambientLight intensity={0.75} color="#94A3B8" />
+          <directionalLight position={[5, 7, 6]} intensity={1.45} color="#F1F5F9" />
+          <directionalLight position={[-6, 3, -5]} intensity={0.55} color="#38BDF8" />
+          <directionalLight position={[2, -5, 3]} intensity={0.38} color="#F59E0B" />
 
           {/* Local procedural studio reflections — no external HDRI fetch */}
           <Environment resolution={64} frames={1}>
             <Lightformer
               form="rect"
-              intensity={1.4}
+              intensity={1.3}
               color="#F1F5F9"
               scale={[6, 2, 1]}
               position={[0, 5, 3]}
@@ -119,7 +132,7 @@ export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasPro
             />
             <Lightformer
               form="rect"
-              intensity={1.1}
+              intensity={0.55}
               color="#38BDF8"
               scale={[4, 4, 1]}
               position={[-5, 1, 2]}
@@ -127,7 +140,7 @@ export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasPro
             />
             <Lightformer
               form="rect"
-              intensity={0.9}
+              intensity={0.45}
               color="#F59E0B"
               scale={[4, 2, 1]}
               position={[5, -2, 2]}
@@ -135,8 +148,8 @@ export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasPro
             />
           </Environment>
 
-          <CameraRig isMobile={isMobile} reducedMotion={reducedMotion} />
-          <ModularCore isMobile={isMobile} reducedMotion={reducedMotion} />
+          <CameraRig viewport={viewport} reducedMotion={reducedMotion} />
+          <ModularCore viewport={viewport} reducedMotion={reducedMotion} />
         </Canvas>
       </div>
   );

@@ -206,6 +206,7 @@ function animateGlbLayerMaterials(
 ): void {
   for (const mat of materials) {
     mat.opacity = dampOrSnap(mat.opacity, Math.max(0.06, solidOpacityTarget), dampFactor, dt, snap);
+    mat.depthWrite = mat.opacity > 0.72;
     lerpOrSnapColor(mat.emissive, accentColor, 8, dt, snap);
     mat.emissiveIntensity = dampOrSnap(
       mat.emissiveIntensity,
@@ -352,8 +353,8 @@ export function animateGlbCoreFrame(
     palette.slateBorder,
     solidVisibility,
     wireVisibility,
-    0.12 * solidFactor,
-    0.36,
+    0.025 * solidFactor,
+    0.42,
     dampFactor,
     dt,
     snap
@@ -366,8 +367,8 @@ export function animateGlbCoreFrame(
     palette.slateBorder,
     solidVisibility,
     wireVisibility,
-    0.16 * solidFactor,
-    0.42,
+    0.03 * solidFactor,
+    0.48,
     dampFactor,
     dt,
     snap
@@ -380,8 +381,8 @@ export function animateGlbCoreFrame(
     palette.slateBorder,
     solidVisibility,
     wireVisibility,
-    0.12 * solidFactor,
-    0.36,
+    0.025 * solidFactor,
+    0.42,
     dampFactor,
     dt,
     snap

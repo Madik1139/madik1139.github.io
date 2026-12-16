@@ -33,7 +33,7 @@ export function ProjectCard({
     <article
       onMouseEnter={() => onActivate(project)}
       onFocus={() => onActivate(project)}
-      className={`blueprint-card group flex flex-col overflow-hidden rounded-lg transition-colors duration-200 ease-mechanical motion-safe:lg:w-[540px] motion-safe:lg:shrink-0 motion-safe:xl:w-[600px] ${
+      className={`blueprint-card group flex flex-col overflow-hidden rounded-lg transition-colors duration-200 ease-mechanical motion-safe:lg:w-[460px] motion-safe:lg:shrink-0 motion-safe:xl:w-[500px] ${
         isActive ? 'border-blueprint-active' : 'hover:border-blueprint-active'
       }`}
     >
@@ -91,7 +91,7 @@ export function ProjectCard({
       </button>
 
       {/* Card Body */}
-      <div className="flex flex-1 flex-col p-6">
+      <div className="flex flex-1 flex-col p-5 sm:p-6 lg:p-5">
         <p className="font-mono text-[11px] tracking-[0.12em] text-accent-secondary">
           {project.role.toUpperCase()}
         </p>
@@ -109,7 +109,7 @@ export function ProjectCard({
         </p>
 
         {/* Tech Stack */}
-        <ul className="mt-5 flex flex-wrap gap-2">
+        <ul className="mt-4 flex flex-wrap gap-2">
           {project.techStack.map((tech) => (
             <li
               key={tech}
@@ -121,23 +121,23 @@ export function ProjectCard({
         </ul>
 
         {/* Actions */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-blueprint-border pt-4">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-blueprint-border pt-4">
           <button
             type="button"
             onClick={handleInspect}
-            className="inline-flex items-center gap-1.5 rounded border border-blueprint-active bg-surface px-3 py-1.5 font-mono text-[11px] font-medium tracking-[0.1em] text-accent-primary transition-colors duration-200 ease-mechanical hover:bg-accent-primary hover:text-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded border border-blueprint-active bg-surface px-3.5 py-2 font-mono text-[11px] font-medium tracking-[0.1em] text-accent-primary transition-colors duration-200 ease-mechanical hover:bg-accent-primary hover:text-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary lg:min-h-0 lg:px-3 lg:py-1.5"
           >
             <span>CASE STUDY</span>
             <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
           </button>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 lg:gap-3">
             {project.liveUrl ? (
               <a
                 href={project.liveUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 font-mono text-[11px] font-medium tracking-[0.08em] text-ink-secondary transition-colors hover:text-ink-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded px-2.5 py-2 font-mono text-[11px] font-medium tracking-[0.08em] text-ink-secondary transition-colors hover:text-ink-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary lg:min-h-0 lg:px-1.5 lg:py-1"
               >
                 <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                 <span>LIVE</span>
@@ -149,7 +149,7 @@ export function ProjectCard({
                 href={project.repoUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 font-mono text-[11px] font-medium tracking-[0.08em] text-ink-secondary transition-colors hover:text-ink-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded px-2.5 py-2 font-mono text-[11px] font-medium tracking-[0.08em] text-ink-secondary transition-colors hover:text-ink-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary lg:min-h-0 lg:px-1.5 lg:py-1"
               >
                 <FolderGit2 className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                 <span>CODE</span>
