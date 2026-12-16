@@ -1,5 +1,7 @@
+import type { MouseEvent } from 'react';
 import { Download } from 'lucide-react';
-import type { ChapterMeta, ProfileData } from '../../data/cvData';
+import type { ChapterId, ChapterMeta, ProfileData } from '../../data/cvData';
+import { scrollToTarget } from '../../state/scrollStore';
 
 interface TopBarProps {
   readonly profile: ProfileData;
@@ -15,12 +17,21 @@ const AVAILABILITY_DOT_COLOR: Record<ProfileData['availability']['state'], strin
 export function TopBar({ profile, chapters }: TopBarProps) {
   const dotClass = AVAILABILITY_DOT_COLOR[profile.availability.state];
 
+  const handleAnchorClick = (event: MouseEvent<HTMLAnchorElement>, chapterId: ChapterId) => {
+    event.preventDefault();
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    scrollToTarget(`#${chapterId}`, { immediate: prefersReducedMotion, offset: 0 });
+  };
+
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-blueprint-border bg-canvas/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
         {/* Left: Monogram + Identity */}
         <a
           href="#hero"
+          onClick={(event) => handleAnchorClick(event, 'hero')}
           className="group inline-flex min-w-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
         >
           <span className="flex h-9 shrink-0 items-center justify-center rounded border border-blueprint-active bg-surface px-2.5 font-mono text-xs font-semibold tracking-[0.16em] text-accent-primary transition-colors duration-200 ease-mechanical group-hover:bg-surface-elevated">
@@ -40,6 +51,7 @@ export function TopBar({ profile, chapters }: TopBarProps) {
             <a
               key={chapter.id}
               href={`#${chapter.id}`}
+              onClick={(event) => handleAnchorClick(event, chapter.id)}
               className="rounded px-2.5 py-1.5 font-mono text-[11px] tracking-[0.12em] text-ink-secondary transition-colors duration-200 ease-mechanical hover:bg-surface hover:text-ink-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
             >
               <span className="mr-1 text-accent-secondary/80">{chapter.code}</span>
@@ -77,6 +89,7 @@ export function TopBar({ profile, chapters }: TopBarProps) {
           <a
             key={chapter.id}
             href={`#${chapter.id}`}
+            onClick={(event) => handleAnchorClick(event, chapter.id)}
             className="shrink-0 rounded px-2 py-1 font-mono text-[11px] tracking-[0.1em] text-ink-secondary transition-colors hover:bg-surface hover:text-ink-primary"
           >
             <span className="mr-1 text-accent-secondary">{chapter.code}</span>

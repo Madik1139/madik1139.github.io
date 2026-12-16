@@ -1,71 +1,33 @@
 import { useEffect, useState } from 'react';
 import type { ChapterId, ChapterMeta } from '../../data/cvData';
+import {
+  scrollState,
+  scrollToTarget,
+  subscribeActiveChapter,
+} from '../../state/scrollStore';
 
 interface SectionJumpRailProps {
   readonly chapters: readonly ChapterMeta[];
 }
 
 export function SectionJumpRail({ chapters }: SectionJumpRailProps) {
-  const [activeId, setActiveId] = useState<ChapterId>(chapters[0]?.id ?? 'hero');
+  const [activeIndex, setActiveIndex] = useState<number>(scrollState.activeChapter);
 
   useEffect(() => {
-    const sections = chapters
-      .map((chapter) => document.getElementById(chapter.id))
-      .filter((el): el is HTMLElement => el !== null);
-
-    if (sections.length === 0) return;
-
-    const visibilityMap = new Map<ChapterId, number>();
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const id = entry.target.id as ChapterId;
-          visibilityMap.set(id, entry.isIntersecting ? entry.intersectionRatio : 0);
-        }
-
-        let bestId: ChapterId | null = null;
-        let bestRatio = 0;
-
-        for (const chapter of chapters) {
-          const ratio = visibilityMap.get(chapter.id) ?? 0;
-          if (ratio > bestRatio) {
-            bestRatio = ratio;
-            bestId = chapter.id;
-          }
-        }
-
-        if (bestId !== null) {
-          setActiveId(bestId);
-        }
-      },
-      {
-        rootMargin: '-20% 0px -20% 0px',
-        threshold: [0, 0.15, 0.35, 0.6, 0.85],
-      }
-    );
-
-    for (const section of sections) {
-      observer.observe(section);
-    }
-
-    return () => {
-      observer.disconnect();
-    };
-  }, [chapters]);
+    setActiveIndex(scrollState.activeChapter);
+    return subscribeActiveChapter((nextIndex) => {
+      setActiveIndex(nextIndex);
+    });
+  }, []);
 
   const handleJump = (chapterId: ChapterId) => {
-    const target = document.getElementById(chapterId);
-    if (!target) return;
-
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
 
-    setActiveId(chapterId);
-    target.scrollIntoView({
-      behavior: prefersReducedMotion ? 'auto' : 'smooth',
-      block: 'start',
+    scrollToTarget(`#${chapterId}`, {
+      immediate: prefersReducedMotion,
+      offset: 0,
     });
   };
 
@@ -75,8 +37,8 @@ export function SectionJumpRail({ chapters }: SectionJumpRailProps) {
       className="fixed top-1/2 right-3 z-40 hidden -translate-y-1/2 lg:flex xl:right-5"
     >
       <ol className="flex flex-col gap-1.5 rounded-lg border border-blueprint-border bg-canvas/85 p-1.5 backdrop-blur-md">
-        {chapters.map((chapter) => {
-          const isActive = chapter.id === activeId;
+        {chapters.map((chapter, index) => {
+          const isActive = index === activeIndex;
 
           return (
             <li key={chapter.id} className="relative">

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, FolderGit2, Layers3, X } from 'lucide-react';
 import type { ProjectCaseStudy, ProjectItem } from '../../data/cvData';
+import { setScrollLocked } from '../../state/scrollStore';
 
 interface ProjectModalProps {
   readonly project: ProjectItem | null;
@@ -44,6 +45,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    setScrollLocked(true);
 
     closeButtonRef.current?.focus();
 
@@ -79,6 +81,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = previousOverflow;
+      setScrollLocked(false);
       previouslyFocused?.focus();
     };
   }, [project]);

@@ -1,0 +1,211 @@
+export interface SceneKeyframe {
+  readonly progress: number;
+  readonly cameraPos: readonly [number, number, number];
+  readonly objectOffsetX: number;
+  readonly objectOffsetY: number;
+  readonly explodeFactor: number; // 0.0 -> 1.0
+  readonly wireframeBlend: number; // 1.0 (wireframe) -> 0.0 (matte solid)
+  readonly coreEmissive: number; // 0.35 -> 2.0
+  readonly baseRotationY: number;
+  readonly baseRotationX: number;
+  readonly sceneDim: number; // 1.0 full presence -> 0.55 dimmed during Projects
+}
+
+export interface InterpolatedSceneState {
+  cameraX: number;
+  cameraY: number;
+  cameraZ: number;
+  objectOffsetX: number;
+  objectOffsetY: number;
+  explodeFactor: number;
+  wireframeBlend: number;
+  coreEmissive: number;
+  baseRotationY: number;
+  baseRotationX: number;
+  sceneDim: number;
+  objectScale: number;
+  projectAccentWeight: number; // 0..1 blend weight for Chapter 04 accent color
+}
+
+/**
+ * Keyframe matrix matching docs/ARCHITECTURE.md Section 3.3.
+ */
+export const SCENE_KEYFRAMES: readonly SceneKeyframe[] = [
+  {
+    // 00 Hero: Centered wireframe blueprint state
+    progress: 0.0,
+    cameraPos: [0, 0.4, 5.2],
+    objectOffsetX: 0.0,
+    objectOffsetY: 0.0,
+    explodeFactor: 0.0,
+    wireframeBlend: 1.0,
+    coreEmissive: 0.35,
+    baseRotationY: 0.38,
+    baseRotationX: 0.16,
+    sceneDim: 1.0,
+  },
+  {
+    // 01 About: Shifted left, transitions to matte dark solid
+    progress: 0.22,
+    cameraPos: [0.8, 0.2, 4.6],
+    objectOffsetX: -1.3,
+    objectOffsetY: 0.0,
+    explodeFactor: 0.1,
+    wireframeBlend: 0.0,
+    coreEmissive: 0.6,
+    baseRotationY: 0.95,
+    baseRotationX: 0.12,
+    sceneDim: 1.0,
+  },
+  {
+    // 02 Skills: Centered, pulled back slightly, full exploded view
+    progress: 0.42,
+    cameraPos: [0, 0.9, 6.2],
+    objectOffsetX: 0.0,
+    objectOffsetY: 0.05,
+    explodeFactor: 1.0,
+    wireframeBlend: 0.0,
+    coreEmissive: 1.0,
+    baseRotationY: 1.75,
+    baseRotationX: 0.22,
+    sceneDim: 1.0,
+  },
+  {
+    // 03 Experience: Plates converge, shifted right, orbital progression
+    progress: 0.62,
+    cameraPos: [-0.9, 0.3, 5.0],
+    objectOffsetX: 1.3,
+    objectOffsetY: 0.0,
+    explodeFactor: 0.2,
+    wireframeBlend: 0.0,
+    coreEmissive: 1.1,
+    baseRotationY: 3.1,
+    baseRotationX: 0.14,
+    sceneDim: 1.0,
+  },
+  {
+    // 04 Projects: Recessed and subtly dimmed to keep focus on builds
+    progress: 0.82,
+    cameraPos: [0, -0.2, 7.2],
+    objectOffsetX: 0.0,
+    objectOffsetY: 0.15,
+    explodeFactor: 0.0,
+    wireframeBlend: 0.15,
+    coreEmissive: 0.7,
+    baseRotationY: 4.35,
+    baseRotationX: 0.08,
+    sceneDim: 0.58,
+  },
+  {
+    // 05 Contact: Centered intact production core with full Core_Signal glow
+    progress: 1.0,
+    cameraPos: [0, 0.1, 4.5],
+    objectOffsetX: 0.0,
+    objectOffsetY: -0.05,
+    explodeFactor: 0.0,
+    wireframeBlend: 0.0,
+    coreEmissive: 2.0,
+    baseRotationY: 5.5,
+    baseRotationX: 0.15,
+    sceneDim: 1.0,
+  },
+];
+
+export function createInterpolatedSceneState(): InterpolatedSceneState {
+  return {
+    cameraX: 0,
+    cameraY: 0.4,
+    cameraZ: 5.2,
+    objectOffsetX: 0,
+    objectOffsetY: 0,
+    explodeFactor: 0,
+    wireframeBlend: 1,
+    coreEmissive: 0.35,
+    baseRotationY: 0.38,
+    baseRotationX: 0.16,
+    sceneDim: 1,
+    objectScale: 1,
+    projectAccentWeight: 0,
+  };
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function smoothstep(t: number): number {
+  const clamped = Math.max(0, Math.min(1, t));
+  return clamped * clamped * (3 - 2 * clamped);
+}
+
+/**
+ * Computes a smooth bell weight (0..1) around Chapter 04 (progress ~0.70..0.93)
+ * so the 3D core accent lighting blends seamlessly toward activeProjectAccent.
+ */
+function computeProjectAccentWeight(progress: number): number {
+  if (progress <= 0.68 || progress >= 0.94) return 0;
+  if (progress < 0.78) return smoothstep((progress - 0.68) / 0.1);
+  if (progress > 0.87) return 1 - smoothstep((progress - 0.87) / 0.07);
+  return 1;
+}
+
+/**
+ * Pure keyframe interpolation written into a reusable output object to avoid
+ * per-frame garbage collection inside R3F useFrame.
+ */
+export function interpolateKeyframes(
+  rawProgress: number,
+  isMobile: boolean,
+  out: InterpolatedSceneState = createInterpolatedSceneState()
+): InterpolatedSceneState {
+  const progress = Math.max(0, Math.min(1, rawProgress));
+  const lastIndex = SCENE_KEYFRAMES.length - 1;
+  const first = SCENE_KEYFRAMES[0];
+  const last = SCENE_KEYFRAMES[lastIndex];
+
+  if (!first || !last) return out;
+
+  let startFrame: SceneKeyframe = first;
+  let endFrame: SceneKeyframe = last;
+
+  for (let i = 0; i < lastIndex; i++) {
+    const current = SCENE_KEYFRAMES[i];
+    const next = SCENE_KEYFRAMES[i + 1];
+    if (!current || !next) continue;
+
+    if (progress >= current.progress && progress <= next.progress) {
+      startFrame = current;
+      endFrame = next;
+      break;
+    }
+  }
+
+  const span = endFrame.progress - startFrame.progress;
+  const localT = span > 0 ? smoothstep((progress - startFrame.progress) / span) : 0;
+
+  const camX = lerp(startFrame.cameraPos[0], endFrame.cameraPos[0], localT);
+  const camY = lerp(startFrame.cameraPos[1], endFrame.cameraPos[1], localT);
+  const camZ = lerp(startFrame.cameraPos[2], endFrame.cameraPos[2], localT);
+
+  const offsetX = lerp(startFrame.objectOffsetX, endFrame.objectOffsetX, localT);
+  const offsetY = lerp(startFrame.objectOffsetY, endFrame.objectOffsetY, localT);
+
+  out.cameraX = isMobile ? 0 : camX;
+  out.cameraY = isMobile ? camY * 0.65 : camY;
+  out.cameraZ = isMobile ? camZ + 1.55 : camZ;
+
+  out.objectOffsetX = isMobile ? 0 : offsetX;
+  out.objectOffsetY = isMobile ? offsetY + 0.15 : offsetY;
+  out.explodeFactor = lerp(startFrame.explodeFactor, endFrame.explodeFactor, localT);
+  out.wireframeBlend = lerp(startFrame.wireframeBlend, endFrame.wireframeBlend, localT);
+  out.coreEmissive = lerp(startFrame.coreEmissive, endFrame.coreEmissive, localT);
+  out.baseRotationY = lerp(startFrame.baseRotationY, endFrame.baseRotationY, localT);
+  out.baseRotationX = lerp(startFrame.baseRotationX, endFrame.baseRotationX, localT);
+  out.sceneDim = isMobile
+    ? lerp(startFrame.sceneDim, endFrame.sceneDim, localT) * 0.72
+    : lerp(startFrame.sceneDim, endFrame.sceneDim, localT);
+  out.objectScale = isMobile ? 0.68 : 1.0;
+  out.projectAccentWeight = computeProjectAccentWeight(progress);
+
+  return out;
+}

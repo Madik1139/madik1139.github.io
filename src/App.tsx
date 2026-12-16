@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { SceneCanvas } from './components/canvas/SceneCanvas';
 import { BlueprintGridBg } from './components/hud/BlueprintGridBg';
 import { SectionJumpRail } from './components/hud/SectionJumpRail';
 import { TopBar } from './components/hud/TopBar';
@@ -9,6 +10,7 @@ import { HeroSection } from './components/sections/HeroSection';
 import { ProjectsSection } from './components/sections/ProjectsSection';
 import { SkillsSection } from './components/sections/SkillsSection';
 import { cvData, type ChapterId, type ChapterMeta } from './data/cvData';
+import { useSmoothScroll } from './hooks/useSmoothScroll';
 
 function getChapter(id: ChapterId): ChapterMeta {
   const chapter = cvData.chapters.find((item) => item.id === id);
@@ -19,6 +21,8 @@ function getChapter(id: ChapterId): ChapterMeta {
 }
 
 export function App() {
+  useSmoothScroll(cvData.chapters);
+
   useEffect(() => {
     if (!cvData.meta.siteTitle.includes('[TODO:')) {
       document.title = cvData.meta.siteTitle;
@@ -30,11 +34,14 @@ export function App() {
       {/* L0 — Blueprint Coordinate Grid */}
       <BlueprintGridBg />
 
+      {/* L1 — Single Persistent R3F 3D Canvas */}
+      <SceneCanvas />
+
       {/* L3 — Persistent HUD Top Bar & Section Jump Rail */}
       <TopBar profile={cvData.profile} chapters={cvData.chapters} />
       <SectionJumpRail chapters={cvData.chapters} />
 
-      {/* L2 — Static 6-Chapter CV Content */}
+      {/* L2 — 6-Chapter CV Content */}
       <main className="relative z-20 lg:pr-16 2xl:pr-0">
         <HeroSection chapter={getChapter('hero')} profile={cvData.profile} />
         <AboutSection chapter={getChapter('about')} profile={cvData.profile} />

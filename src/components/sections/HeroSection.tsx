@@ -1,5 +1,7 @@
+import type { MouseEvent } from 'react';
 import { ArrowDown, Download, MapPin } from 'lucide-react';
 import type { ChapterMeta, ProfileData } from '../../data/cvData';
+import { scrollToTarget } from '../../state/scrollStore';
 
 interface HeroSectionProps {
   readonly chapter: ChapterMeta;
@@ -7,6 +9,14 @@ interface HeroSectionProps {
 }
 
 export function HeroSection({ chapter, profile }: HeroSectionProps) {
+  const handleInspectProfile = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    scrollToTarget('#about', { immediate: prefersReducedMotion, offset: 0 });
+  };
+
   return (
     <section
       id={chapter.id}
@@ -47,6 +57,7 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <a
               href="#about"
+              onClick={handleInspectProfile}
               className="inline-flex items-center gap-2 rounded border border-accent-primary bg-accent-primary px-4 py-2.5 font-mono text-xs font-semibold tracking-[0.1em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
             >
               <span>INSPECT PROFILE</span>
@@ -70,35 +81,27 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
           </div>
         </div>
 
-        {/* Right: Technical Viewport Frame (reserves spatial zone for Phase 3 3D Core) */}
+        {/* Right: Transparent Technical Reticle framing the live 3D Modular Core */}
         <div className="lg:col-span-5">
-          <div className="blueprint-card relative rounded-lg p-6">
+          <div className="relative rounded-lg border border-blueprint-border/70 bg-canvas/25 p-5">
             {/* Corner brackets */}
             <span className="pointer-events-none absolute top-0 left-0 h-4 w-4 border-t-2 border-l-2 border-accent-primary" />
             <span className="pointer-events-none absolute top-0 right-0 h-4 w-4 border-t-2 border-r-2 border-accent-primary" />
             <span className="pointer-events-none absolute bottom-0 left-0 h-4 w-4 border-b-2 border-l-2 border-accent-primary" />
             <span className="pointer-events-none absolute right-0 bottom-0 h-4 w-4 border-r-2 border-b-2 border-accent-primary" />
 
-            <div className="flex items-center justify-between border-b border-blueprint-border pb-3 font-mono text-[11px] tracking-[0.14em] text-ink-secondary">
+            <div className="flex items-center justify-between border-b border-blueprint-border/70 pb-3 font-mono text-[11px] tracking-[0.14em] text-ink-secondary">
               <span>VIEWPORT // CORE_STAGE</span>
-              <span className="text-accent-secondary">WIREFRAME_READY</span>
+              <span className="text-accent-secondary">WIREFRAME_LIVE</span>
             </div>
 
-            <div className="my-6 flex aspect-square max-h-64 w-full flex-col items-center justify-center rounded border border-dashed border-blueprint-border/80 bg-canvas/55 p-6 text-center">
-              <div className="h-24 w-24 rotate-45 border border-accent-secondary/50 p-3">
-                <div className="flex h-full w-full items-center justify-center border border-accent-primary/60">
-                  <div className="h-3 w-3 bg-accent-primary" />
-                </div>
-              </div>
-              <p className="mt-6 font-mono text-[11px] tracking-[0.16em] text-ink-secondary">
-                MODULAR PRECISION CORE
-              </p>
-              <p className="mt-1 font-mono text-[10px] tracking-[0.12em] text-ink-secondary/70">
-                STATIC BLUEPRINT SHELL
+            <div className="my-5 flex aspect-square max-h-60 w-full flex-col items-center justify-end rounded border border-dashed border-blueprint-border/50 p-4 text-center">
+              <p className="rounded border border-blueprint-border/70 bg-canvas/70 px-3 py-1 font-mono text-[10px] tracking-[0.16em] text-ink-secondary backdrop-blur-sm">
+                MODULAR_CORE // PIVOT (0, 0, 0)
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 border-t border-blueprint-border pt-3 font-mono text-[10px] tracking-[0.12em] text-ink-secondary">
+            <div className="grid grid-cols-3 gap-2 border-t border-blueprint-border/70 pt-3 font-mono text-[10px] tracking-[0.12em] text-ink-secondary">
               <div>
                 <span className="block text-ink-secondary/60">STATUS</span>
                 <span className="text-status-live">{profile.availability.state.toUpperCase()}</span>
@@ -109,7 +112,7 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
               </div>
               <div>
                 <span className="block text-ink-secondary/60">MODE</span>
-                <span className="text-accent-secondary">BLUEPRINT</span>
+                <span className="text-accent-secondary">WEBGL_LIVE</span>
               </div>
             </div>
           </div>

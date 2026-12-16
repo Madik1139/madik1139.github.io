@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { ArrowUp, Check, Copy, Github, Globe, Linkedin, Mail } from 'lucide-react';
 import type { ChapterMeta, ContactData, ContactLink } from '../../data/cvData';
+import { scrollToTarget } from '../../state/scrollStore';
 import { ChapterHeader } from './ChapterHeader';
 
 interface ContactSectionProps {
@@ -74,6 +75,14 @@ export function ContactSection({ chapter, contact, lastUpdated }: ContactSection
       setCopied(false);
       resetTimerRef.current = null;
     }, COPY_FEEDBACK_MS);
+  };
+
+  const handleBackToTop = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    scrollToTarget('#hero', { immediate: prefersReducedMotion, offset: 0 });
   };
 
   return (
@@ -178,6 +187,7 @@ export function ContactSection({ chapter, contact, lastUpdated }: ContactSection
             </p>
             <a
               href="#hero"
+              onClick={handleBackToTop}
               className="inline-flex items-center gap-2 rounded border border-blueprint-border bg-surface px-3.5 py-2 font-mono text-xs tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary"
             >
               <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
