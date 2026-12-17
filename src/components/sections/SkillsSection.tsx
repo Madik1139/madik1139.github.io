@@ -23,41 +23,50 @@ function SkillGroupIcon({ target }: { readonly target: SkillGroup['meshTarget'] 
 interface SkillModuleCardProps {
   readonly group: SkillGroup;
   readonly isHighlighted: boolean;
+  readonly isPinned: boolean;
   readonly layoutClassName?: string;
-  readonly onActivate: (target: SkillGroup['meshTarget']) => void;
-  readonly onToggle: (target: SkillGroup['meshTarget']) => void;
-  readonly onDeactivate: () => void;
+  readonly onHover: (target: SkillGroup['meshTarget']) => void;
+  readonly onHoverEnd: () => void;
+  readonly onTogglePin: (target: SkillGroup['meshTarget']) => void;
 }
 
 function SkillModuleCard({
   group,
   isHighlighted,
+  isPinned,
   layoutClassName = '',
-  onActivate,
-  onToggle,
-  onDeactivate,
+  onHover,
+  onHoverEnd,
+  onTogglePin,
 }: SkillModuleCardProps) {
   return (
     <article
       tabIndex={0}
+      aria-pressed={isPinned}
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse') {
-          onActivate(group.meshTarget);
+          onHover(group.meshTarget);
         }
       }}
       onPointerLeave={(event) => {
         if (event.pointerType === 'mouse') {
-          onDeactivate();
+          onHoverEnd();
         }
       }}
       onFocus={(event) => {
         if (event.currentTarget.matches(':focus-visible')) {
-          onActivate(group.meshTarget);
+          onHover(group.meshTarget);
         }
       }}
-      onBlur={onDeactivate}
-      onClick={() => onToggle(group.meshTarget)}
-      className={`blueprint-card rounded-lg p-5 transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:p-6 lg:p-5 ${
+      onBlur={onHoverEnd}
+      onClick={() => onTogglePin(group.meshTarget)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onTogglePin(group.meshTarget);
+        }
+      }}
+      className={`blueprint-card cursor-pointer rounded-lg p-5 transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:p-6 lg:p-5 ${
         isHighlighted
           ? 'border-blueprint-active bg-surface/85'
           : 'hover:border-blueprint-active'
@@ -75,7 +84,7 @@ function SkillModuleCard({
               : 'border-blueprint-border bg-surface text-accent-secondary'
           }`}
         >
-          {group.meshLabel}
+          {isPinned ? `${group.meshLabel} • PINNED` : group.meshLabel}
         </span>
       </div>
 
@@ -102,32 +111,22 @@ function SkillModuleCard({
 }
 
 const LAYER_HUD_LABELS: Record<SkillHighlightLayer, string> = {
-  none: 'HOVER OR FOCUS MODULE',
+  none: 'HOVER TO PREVIEW • CLICK TO PIN',
   frontend: 'ACTIVE // Layer_Frontend (+Y)',
   logic: 'ACTIVE // Layer_Logic (00)',
   infra: 'ACTIVE // Layer_Infra (-Y)',
 };
 
 export function SkillsSection({ chapter, skillGroups }: SkillsSectionProps) {
-  const [activeLayer, setActiveLayer] = useState<SkillHighlightLayer>('none');
+  const [hoveredLayer, setHoveredLayer] = useState<SkillHighlightLayer>('none');
+  const [pinnedLayer, setPinnedLayer] = useState<SkillHighlightLayer>('none');
 
-  const handleActivate = (target: SkillGroup['meshTarget']) => {
-    setActiveLayer(target);
-    setHighlightedLayer(target);
-  };
+  const activeLayer: SkillHighlightLayer =
+    hoveredLayer !== 'none' ? hoveredLayer : pinnedLayer;
 
-  const handleToggle = (target: SkillGroup['meshTarget']) => {
-    setActiveLayer((prev) => {
-      const next: SkillHighlightLayer = prev === target ? 'none' : target;
-      setHighlightedLayer(next);
-      return next;
-    });
-  };
-
-  const handleDeactivate = () => {
-    setActiveLayer('none');
-    setHighlightedLayer('none');
-  };
+  useEffect(() => {
+    setHighlightedLayer(activeLayer);
+  }, [activeLayer]);
 
   useEffect(() => {
     return () => {
@@ -135,13 +134,31 @@ export function SkillsSection({ chapter, skillGroups }: SkillsSectionProps) {
     };
   }, []);
 
+  const handleHover = (target: SkillGroup['meshTarget']) => {
+    setHoveredLayer(target);
+  };
+
+  const handleHoverEnd = () => {
+    setHoveredLayer('none');
+  };
+
+  const handleTogglePin = (target: SkillGroup['meshTarget']) => {
+    setPinnedLayer((prev) => (prev === target ? 'none' : target));
+  };
+
   const getDesktopGridPlacement = (index: number): string => {
     const isLeft = index % 2 === 0;
     const row = Math.floor(index / 2);
     const colClass = isLeft ? 'lg:col-start-1 lg:col-span-4' : 'lg:col-start-9 lg:col-span-4';
     const rowClass = row === 0 ? 'lg:row-start-1' : row === 1 ? 'lg:row-start-2' : 'lg:row-start-3';
-    const offsetClass = !isLeft && row === 0 ? 'lg:mt-10' : '';
-    return `${colClass} ${rowClass} ${offsetClass}`.trim();
+    // When there are 3 modules, center the lone right-column card vertically across both rows
+    const verticalBalance =
+      skillGroups.length === 3 && !isLeft && row === 0
+        ? 'lg:row-span-2 lg:self-center'
+        : !isLeft && row === 0
+          ? 'lg:mt-10'
+          : '';
+    return `${colClass} ${rowClass} ${verticalBalance}`.trim();
   };
 
   return (
@@ -160,65 +177,13 @@ export function SkillsSection({ chapter, skillGroups }: SkillsSectionProps) {
               key={group.id}
               group={group}
               isHighlighted={activeLayer === group.meshTarget}
+              isPinned={pinnedLayer === group.meshTarget}
               layoutClassName={getDesktopGridPlacement(index)}
-              onActivate={handleActivate}
-              onToggle={handleToggle}
-              onDeactivate={handleDeactivate}
+              onHover={handleHover}
+              onHoverEnd={handleHoverEnd}
+              onTogglePin={handleTogglePin}
             />
           ))}
-
-          {/* Balancing architectural legend card when skill group count is odd (desktop only) */}
-          {skillGroups.length % 2 === 1 ? (
-            <aside
-              aria-label="3D architecture inspection legend"
-              className="blueprint-card hidden rounded-lg p-5 lg:col-start-9 lg:col-span-4 lg:row-start-2 lg:flex lg:flex-col lg:justify-between lg:gap-4"
-            >
-              <div className="flex items-center justify-between gap-2 border-b border-blueprint-border pb-3 font-mono text-xs tracking-[0.14em]">
-                <span className="text-accent-secondary">SYS // LAYER_MAP</span>
-                <span className="tabular-nums-strict text-ink-secondary">
-                  0{skillGroups.length} MODULES
-                </span>
-              </div>
-
-              <dl className="space-y-2 font-mono text-[11px] tracking-[0.1em]">
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-ink-secondary">UPPER (+Y)</dt>
-                  <dd
-                    className={
-                      activeLayer === 'frontend' ? 'text-accent-primary' : 'text-accent-secondary'
-                    }
-                  >
-                    Layer_Frontend
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-ink-secondary">CENTER (00)</dt>
-                  <dd
-                    className={
-                      activeLayer === 'logic' ? 'text-accent-primary' : 'text-ink-primary'
-                    }
-                  >
-                    Layer_Logic
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-ink-secondary">BASE (-Y)</dt>
-                  <dd
-                    className={
-                      activeLayer === 'infra' ? 'text-accent-primary' : 'text-accent-secondary'
-                    }
-                  >
-                    Layer_Infra
-                  </dd>
-                </div>
-              </dl>
-
-              <p className="border-t border-blueprint-border pt-3 text-xs leading-[1.6] text-ink-secondary">
-                Hover, focus, or click any module card to isolate and illuminate its matching 3D
-                structural plate.
-              </p>
-            </aside>
-          ) : null}
 
           {/* Transparent spatial corridor framing the live exploded 3D ModularCore */}
           <div className="pointer-events-none hidden lg:col-start-5 lg:col-span-4 lg:row-start-1 lg:row-span-2 lg:flex lg:min-h-[480px] lg:flex-col lg:items-center lg:justify-between lg:py-4">

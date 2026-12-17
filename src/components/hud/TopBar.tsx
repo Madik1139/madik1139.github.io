@@ -26,12 +26,43 @@ export function TopBar({ profile, chapters }: TopBarProps) {
   const [activeIndex, setActiveIndex] = useState<number>(scrollState.activeChapter);
   const mobileNavRef = useRef<HTMLElement | null>(null);
   const mobileLinkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setActiveIndex(scrollState.activeChapter);
     return subscribeActiveChapter((nextIndex) => {
       setActiveIndex(nextIndex);
     });
+  }, []);
+
+  useEffect(() => {
+    let rafId: number | null = null;
+
+    const updateProgressBar = () => {
+      rafId = null;
+      const bar = progressBarRef.current;
+      if (!bar) return;
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = maxScroll > 0 ? Math.max(0, Math.min(1, window.scrollY / maxScroll)) : 0;
+      bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateProgressBar);
+      }
+    };
+
+    updateProgressBar();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -59,45 +90,19 @@ export function TopBar({ profile, chapters }: TopBarProps) {
         <a
           href="#hero"
           onClick={(event) => handleAnchorClick(event, 'hero')}
-          className="group inline-flex shrink-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
+          className="group inline-flex min-w-0 shrink-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
         >
           <span className="flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded border border-blueprint-active bg-surface px-3 font-mono text-xs font-semibold tracking-[0.12em] text-accent-primary transition-colors duration-200 ease-mechanical group-hover:bg-surface-elevated">
             {profile.monogram}
           </span>
-          <span className="hidden truncate font-mono text-xs tracking-[0.12em] text-ink-secondary sm:inline lg:hidden">
+          <span className="hidden truncate font-mono text-xs tracking-[0.12em] text-ink-secondary sm:inline">
             {profile.role.toUpperCase()}
           </span>
         </a>
 
-        {/* Center: Compact chapter links on desktop */}
-        <nav
-          aria-label="Primary chapters"
-          className="hidden min-w-0 items-center gap-0.5 lg:flex xl:gap-1"
-        >
-          {chapters.map((chapter, index) => {
-            const isActive = index === activeIndex;
-            return (
-              <a
-                key={chapter.id}
-                href={`#${chapter.id}`}
-                aria-current={isActive ? 'location' : undefined}
-                onClick={(event) => handleAnchorClick(event, chapter.id)}
-                className={`whitespace-nowrap rounded px-2 py-1.5 font-mono text-[10px] tracking-[0.1em] transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary xl:px-2 xl:text-[11px] ${
-                  isActive
-                    ? 'bg-surface text-accent-primary'
-                    : 'text-ink-secondary hover:bg-surface hover:text-ink-primary'
-                }`}
-              >
-                <span className="mr-1 text-accent-secondary/80">{chapter.code}</span>
-                {chapter.navLabel.toUpperCase()}
-              </a>
-            );
-          })}
-        </nav>
-
-        {/* Right: Availability indicator + Download PDF CTA */}
+        {/* Right: Availability indicator + Download PDF CTA (desktop chapter jumps live in SectionJumpRail) */}
         <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-          <div className="hidden h-10 items-center gap-2 whitespace-nowrap rounded border border-blueprint-border bg-surface/70 px-3 md:inline-flex lg:hidden xl:inline-flex">
+          <div className="hidden h-10 items-center gap-2 whitespace-nowrap rounded border border-blueprint-border bg-surface/70 px-3 md:inline-flex">
             <span className={`h-2 w-2 rounded-full ${dotClass}`} aria-hidden="true" />
             <span className="font-mono text-[11px] font-medium tracking-[0.1em] text-ink-primary">
               {profile.availability.label}
@@ -157,6 +162,17 @@ export function TopBar({ profile, chapters }: TopBarProps) {
           );
         })}
       </nav>
+      {/* Zero-rerender 1px scroll progress hairline */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-px overflow-hidden bg-transparent"
+      >
+        <div
+          ref={progressBarRef}
+          className="h-full w-full origin-left bg-accent-primary/90"
+          style={{ transform: 'scaleX(0)' }}
+        />
+      </div>
     </header>
   );
 }

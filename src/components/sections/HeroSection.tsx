@@ -1,17 +1,30 @@
-import type { MouseEvent } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import { ArrowDown, Download, MapPin } from 'lucide-react';
 import { hasPublicAsset } from '../../data/assetPaths';
 import type { ChapterMeta, ProfileData } from '../../data/cvData';
 import { getPrefersReducedMotion } from '../../hooks/useReducedMotion';
-import { scrollToTarget } from '../../state/scrollStore';
+import { scrollToTarget, setHeroStageElement } from '../../state/scrollStore';
 
 interface HeroSectionProps {
   readonly chapter: ChapterMeta;
   readonly profile: ProfileData;
+  readonly webglSupported?: boolean;
 }
 
-export function HeroSection({ chapter, profile }: HeroSectionProps) {
+export function HeroSection({
+  chapter,
+  profile,
+  webglSupported = true,
+}: HeroSectionProps) {
   const hasResumePdf = hasPublicAsset(profile.resumePdf.url);
+  const heroStageRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setHeroStageElement(heroStageRef.current);
+    return () => {
+      setHeroStageElement(null);
+    };
+  }, []);
 
   const handleInspectProfile = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
@@ -24,8 +37,25 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
       aria-labelledby="hero-heading"
       className="relative flex min-h-screen items-center pt-32 pb-16 lg:pt-28"
     >
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-10">
-        {/* Left: Editorial Prolog */}
+      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-10">
+        {/* Mobile / Tablet: Transparent 3D preview window so the wireframe core is visible above the fold */}
+        <div
+          aria-hidden="true"
+          className="relative flex h-40 w-full items-start justify-between rounded-lg border border-blueprint-border/50 p-3 sm:h-48 lg:hidden"
+        >
+          <span className="pointer-events-none absolute top-0 left-0 h-3.5 w-3.5 border-t-2 border-l-2 border-accent-primary" />
+          <span className="pointer-events-none absolute top-0 right-0 h-3.5 w-3.5 border-t-2 border-r-2 border-accent-primary" />
+          <span className="pointer-events-none absolute bottom-0 left-0 h-3.5 w-3.5 border-b-2 border-l-2 border-accent-primary" />
+          <span className="pointer-events-none absolute right-0 bottom-0 h-3.5 w-3.5 border-r-2 border-b-2 border-accent-primary" />
+          <span className="rounded border border-blueprint-border/60 bg-canvas/80 px-2 py-0.5 font-mono text-[10px] tracking-[0.14em] text-ink-secondary backdrop-blur-sm">
+            CORE_STAGE
+          </span>
+          <span className="rounded border border-blueprint-border/60 bg-canvas/80 px-2 py-0.5 font-mono text-[10px] tracking-[0.14em] text-accent-secondary backdrop-blur-sm">
+            {webglSupported ? 'WIREFRAME_LIVE' : 'STATIC_BLUEPRINT'}
+          </span>
+        </div>
+
+        {/* Left: Editorial Overview */}
         <div className="flex flex-col items-start gap-6 rounded-lg bg-canvas/75 p-4 backdrop-blur-sm sm:p-6 lg:col-span-7 lg:rounded-none lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
           <div className="inline-flex flex-wrap items-center gap-3 font-mono text-xs font-medium tracking-[0.16em]">
             <span className="text-accent-primary">{chapter.code} //</span>
@@ -97,37 +127,30 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
 
         {/* Right: Transparent Technical Reticle framing the live 3D Modular Core (desktop only) */}
         <div className="hidden lg:col-span-5 lg:block">
-          <div className="relative rounded-lg border border-blueprint-border/70 bg-canvas/25 p-5">
+          <div className="relative rounded-lg border border-blueprint-border/50 bg-transparent p-4">
             {/* Corner brackets */}
             <span className="pointer-events-none absolute top-0 left-0 h-4 w-4 border-t-2 border-l-2 border-accent-primary" />
             <span className="pointer-events-none absolute top-0 right-0 h-4 w-4 border-t-2 border-r-2 border-accent-primary" />
             <span className="pointer-events-none absolute bottom-0 left-0 h-4 w-4 border-b-2 border-l-2 border-accent-primary" />
             <span className="pointer-events-none absolute right-0 bottom-0 h-4 w-4 border-r-2 border-b-2 border-accent-primary" />
 
-            <div className="flex items-center justify-between border-b border-blueprint-border/70 pb-3 font-mono text-[11px] tracking-[0.14em] text-ink-secondary">
+            <div className="flex items-center justify-between rounded border border-blueprint-border/60 bg-canvas/80 px-3 py-1.5 font-mono text-[11px] tracking-[0.14em] text-ink-secondary backdrop-blur-sm">
               <span>VIEWPORT // CORE_STAGE</span>
-              <span className="text-accent-secondary">WIREFRAME_LIVE</span>
+              <span className="text-accent-secondary">
+                {webglSupported ? 'WEBGL_LIVE' : 'STATIC_BLUEPRINT'}
+              </span>
             </div>
 
-            <div className="my-5 flex aspect-square max-h-60 w-full flex-col items-center justify-end rounded border border-dashed border-blueprint-border/80 p-4 text-center">
-              <p className="rounded border border-blueprint-border bg-canvas/75 px-3 py-1 font-mono text-[11px] tracking-[0.14em] text-ink-secondary backdrop-blur-sm">
-                MODULAR_CORE // PIVOT (0, 0, 0)
-              </p>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 rounded border border-blueprint-border/70 bg-canvas/75 px-3 py-2.5 font-mono text-[11px] tracking-[0.12em] text-ink-secondary backdrop-blur-sm">
-              <div>
-                <span className="block text-ink-secondary/85">STATUS</span>
-                <span className="text-status-live">{profile.availability.state.toUpperCase()}</span>
-              </div>
-              <div>
-                <span className="block text-ink-secondary/85">CHAPTERS</span>
-                <span className="tabular-nums-strict text-ink-primary">00 — 06</span>
-              </div>
-              <div>
-                <span className="block text-ink-secondary/85">MODE</span>
-                <span className="text-accent-secondary">WEBGL_LIVE</span>
-              </div>
+            {/* Dedicated 3D wireframe optical framing zone (tracked live by CameraRig) */}
+            <div
+              ref={heroStageRef}
+              aria-hidden="true"
+              className="relative mt-4 h-[320px] w-full rounded border border-dashed border-blueprint-border/60 xl:h-[360px]"
+            >
+              <span className="pointer-events-none absolute top-0 left-1/2 h-2.5 w-px -translate-x-1/2 bg-accent-secondary/50" />
+              <span className="pointer-events-none absolute bottom-0 left-1/2 h-2.5 w-px -translate-x-1/2 bg-accent-secondary/50" />
+              <span className="pointer-events-none absolute top-1/2 left-0 h-px w-2.5 -translate-y-1/2 bg-accent-secondary/50" />
+              <span className="pointer-events-none absolute top-1/2 right-0 h-px w-2.5 -translate-y-1/2 bg-accent-secondary/50" />
             </div>
           </div>
         </div>

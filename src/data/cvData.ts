@@ -101,6 +101,23 @@ export interface ExperienceItem {
   defaultExpanded?: boolean;
 }
 
+export interface EducationItem {
+  id: string;
+  period: string; // Contoh: '2019 — 2023'
+  degree: string;
+  institution: string;
+  location?: string;
+  note?: string;
+}
+
+export interface CertificationItem {
+  id: string;
+  year: string;
+  name: string;
+  issuer: string;
+  credentialUrl?: string;
+}
+
 export interface ProjectCaseStudy {
   challenge: string;
   architecture: string;
@@ -172,6 +189,8 @@ export interface CVData {
   profile: ProfileData;
   skillGroups: SkillGroup[];
   experiences: ExperienceItem[];
+  education: EducationItem[];
+  certifications: CertificationItem[];
   projects: ProjectItem[];
   contact: ContactData;
   sandbox: SandboxData;
@@ -189,15 +208,15 @@ export const cvData: CVData = {
     {
       id: 'hero',
       code: '00',
-      navLabel: 'Prolog',
-      chapterTitle: 'Prolog',
+      navLabel: 'Overview',
+      chapterTitle: 'Overview',
       blueprintSubtitle: 'INITIALIZING BLUEPRINT',
       scrollTarget: 0.0,
     },
     {
       id: 'about',
       code: '01',
-      navLabel: 'Identity',
+      navLabel: 'About',
       chapterTitle: 'Behind the Code',
       blueprintSubtitle: 'OPERATOR PROFILE',
       scrollTarget: 0.22,
@@ -205,41 +224,41 @@ export const cvData: CVData = {
     {
       id: 'skills',
       code: '02',
-      navLabel: 'Architecture',
-      chapterTitle: 'System Modules',
-      blueprintSubtitle: 'EXPLODED STACK VIEW',
+      navLabel: 'Skills',
+      chapterTitle: 'Technical Stack',
+      blueprintSubtitle: 'EXPLODED ARCHITECTURE',
       scrollTarget: 0.42,
     },
     {
       id: 'experience',
       code: '03',
-      navLabel: 'Logs',
-      chapterTitle: 'Field & Mission Logs',
+      navLabel: 'Experience',
+      chapterTitle: 'Work Experience',
       blueprintSubtitle: 'CAREER TIMELINE',
       scrollTarget: 0.62,
     },
     {
       id: 'projects',
       code: '04',
-      navLabel: 'Builds',
-      chapterTitle: 'Live Builds',
-      blueprintSubtitle: 'SELECTED CASE STUDIES',
+      navLabel: 'Projects',
+      chapterTitle: 'Selected Projects',
+      blueprintSubtitle: 'PRODUCTION CASE STUDIES',
       scrollTarget: 0.82,
     },
     {
       id: 'contact',
       code: '05',
-      navLabel: 'Signal',
+      navLabel: 'Contact',
       chapterTitle: 'Open Signal',
-      blueprintSubtitle: 'ESTABLISH CONNECTION',
+      blueprintSubtitle: 'DIRECT CONNECTION',
       scrollTarget: 0.94,
     },
     {
       id: 'sandbox',
       code: '06',
-      navLabel: 'Sandbox',
-      chapterTitle: 'System Diagnostic Sandbox',
-      blueprintSubtitle: 'MANUAL 3D CORE INSPECTOR',
+      navLabel: '3D Lab',
+      chapterTitle: '3D Core Inspector',
+      blueprintSubtitle: 'INTERACTIVE DIAGNOSTIC SANDBOX',
       scrollTarget: 1.0,
     },
   ],
@@ -374,6 +393,26 @@ export const cvData: CVData = {
     },
   ],
 
+  education: [
+    {
+      id: 'edu-01',
+      period: '[TODO: YYYY — YYYY]',
+      degree: '[TODO: Gelar & Jurusan — mis. S.Kom. Teknik Informatika]',
+      institution: '[TODO: Nama Universitas / Institusi]',
+      location: '[TODO: Kota]',
+      note: '[TODO: Opsional — IPK, topik skripsi, atau fokus studi]',
+    },
+  ],
+
+  certifications: [
+    {
+      id: 'cert-01',
+      year: '[TODO: YYYY]',
+      name: '[TODO: Nama Sertifikasi / Kursus Relevan]',
+      issuer: '[TODO: Lembaga Penerbit]',
+    },
+  ],
+
   projects: [
     {
       id: 'proj-01',
@@ -461,13 +500,6 @@ export const cvData: CVData = {
         label: 'LinkedIn',
         handle: 'in/[TODO: username]',
         url: 'https://linkedin.com/in/[TODO: username]',
-      },
-      {
-        id: 'link-email',
-        platform: 'email',
-        label: 'Direct Email',
-        handle: '[TODO: emailkamu@example.com]',
-        url: 'mailto:[TODO: emailkamu@example.com]',
       },
     ],
   },

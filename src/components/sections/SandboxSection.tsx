@@ -172,22 +172,38 @@ export function SandboxSection({
     const sectionEl = sectionRef.current;
     if (!sectionEl) return;
 
+    const isAtDocumentBottom = (): boolean => {
+      const docHeight = document.documentElement.scrollHeight;
+      return window.scrollY + window.innerHeight >= docHeight - 24;
+    };
+
+    const syncBottomActivation = () => {
+      if (isAtDocumentBottom() && !scrollState.sandbox.active) {
+        setSandboxActive(true);
+      }
+    };
+
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: sectionEl,
-        start: 'top 58%',
+        start: 'top 45%',
         end: 'bottom top',
         onEnter: () => setSandboxActive(true),
         onEnterBack: () => setSandboxActive(true),
         onLeaveBack: () => {
-          if (!scrollState.sandbox.fullscreen) {
+          if (!scrollState.sandbox.fullscreen && !isAtDocumentBottom()) {
             setSandboxActive(false);
           }
         },
+        onRefresh: syncBottomActivation,
       });
     }, sectionRef);
 
+    window.addEventListener('scroll', syncBottomActivation, { passive: true });
+    syncBottomActivation();
+
     return () => {
+      window.removeEventListener('scroll', syncBottomActivation);
       ctx.revert();
     };
   }, []);

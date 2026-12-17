@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { ArrowUp, Check, Copy, Github, Globe, Linkedin, Mail } from 'lucide-react';
+import { ArrowDown, Check, Copy, Github, Globe, Linkedin, Mail } from 'lucide-react';
 import type { ChapterMeta, ContactData, ContactLink } from '../../data/cvData';
 import { getPrefersReducedMotion } from '../../hooks/useReducedMotion';
 import { scrollToTarget } from '../../state/scrollStore';
@@ -8,7 +8,6 @@ import { ChapterHeader } from './ChapterHeader';
 interface ContactSectionProps {
   readonly chapter: ChapterMeta;
   readonly contact: ContactData;
-  readonly lastUpdated: string;
 }
 
 const COPY_FEEDBACK_MS = 2200;
@@ -52,7 +51,7 @@ function ContactPlatformIcon({ platform }: { readonly platform: ContactLink['pla
   }
 }
 
-export function ContactSection({ chapter, contact, lastUpdated }: ContactSectionProps) {
+export function ContactSection({ chapter, contact }: ContactSectionProps) {
   const [copied, setCopied] = useState(false);
   const resetTimerRef = useRef<number | null>(null);
 
@@ -78,23 +77,30 @@ export function ContactSection({ chapter, contact, lastUpdated }: ContactSection
     }, COPY_FEEDBACK_MS);
   };
 
-  const handleBackToTop = (event: MouseEvent<HTMLAnchorElement>) => {
+  const handleJumpToSandbox = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    scrollToTarget('#hero', { immediate: getPrefersReducedMotion(), offset: 0 });
+    scrollToTarget('#sandbox', { immediate: getPrefersReducedMotion() });
   };
+
+  const linksGridClass =
+    contact.links.length === 1
+      ? 'sm:grid-cols-1'
+      : contact.links.length === 2
+        ? 'sm:grid-cols-2'
+        : 'sm:grid-cols-3';
 
   return (
     <section
       id={chapter.id}
       aria-labelledby="contact-heading"
-      className="relative py-24 pb-28 sm:py-32"
+      className="relative py-24 pb-20 sm:py-32"
     >
       <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-10">
         <div className="mx-auto w-fit rounded-lg border border-blueprint-border/50 bg-canvas/80 px-5 py-3 backdrop-blur-sm">
           <ChapterHeader chapter={chapter} align="center" headingId="contact-heading" />
         </div>
 
-        <div className="blueprint-card relative mt-10 rounded-lg p-6 sm:p-10 lg:mt-28">
+        <div className="blueprint-card relative mt-10 rounded-lg p-6 sm:p-10 lg:mt-20">
           {/* Corner brackets */}
           <span className="pointer-events-none absolute top-0 left-0 h-4 w-4 border-t-2 border-l-2 border-accent-primary" />
           <span className="pointer-events-none absolute top-0 right-0 h-4 w-4 border-t-2 border-r-2 border-accent-primary" />
@@ -157,7 +163,7 @@ export function ContactSection({ chapter, contact, lastUpdated }: ContactSection
           </div>
 
           {/* Contact Links */}
-          <ul className="mt-8 grid grid-cols-1 gap-3 border-t border-blueprint-border pt-6 sm:grid-cols-3">
+          <ul className={`mt-8 grid grid-cols-1 gap-3 border-t border-blueprint-border pt-6 ${linksGridClass}`}>
             {contact.links.map((link) => (
               <li key={link.id}>
                 <a
@@ -180,18 +186,18 @@ export function ContactSection({ chapter, contact, lastUpdated }: ContactSection
             ))}
           </ul>
 
-          {/* Footer Bar & Reboot to Top */}
-          <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-blueprint-border pt-6 sm:flex-row">
-            <p className="tabular-nums-strict font-mono text-[11px] tracking-[0.14em] text-ink-secondary">
-              LAST_REVISION // {lastUpdated}
+          {/* Transition Cue to Chapter 06 Interactive 3D Lab */}
+          <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-blueprint-border pt-5 sm:flex-row">
+            <p className="font-mono text-[11px] tracking-[0.12em] text-ink-secondary">
+              NEXT // INTERACTIVE 3D DIAGNOSTIC SANDBOX
             </p>
             <a
-              href="#hero"
-              onClick={handleBackToTop}
+              href="#sandbox"
+              onClick={handleJumpToSandbox}
               className="inline-flex h-11 items-center gap-2 rounded border border-blueprint-border bg-surface px-4 font-mono text-xs tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary sm:h-10"
             >
-              <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-              <span>{contact.backToTopLabel.toUpperCase()}</span>
+              <span>INSPECT 3D CORE</span>
+              <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
             </a>
           </div>
         </div>

@@ -139,36 +139,44 @@ export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasPro
           }}
         >
           {/* Lightweight directional + ambient rig (zero real-time shadow maps) */}
-          <ambientLight intensity={0.75} color="#94A3B8" />
-          <directionalLight position={[5, 7, 6]} intensity={1.45} color="#F1F5F9" />
-          <directionalLight position={[-6, 3, -5]} intensity={0.55} color="#38BDF8" />
-          <directionalLight position={[2, -5, 3]} intensity={0.38} color="#F59E0B" />
+          <ambientLight intensity={0.95} color="#94A3B8" />
+          <directionalLight position={[5, 7, 6]} intensity={1.85} color="#F1F5F9" />
+          <directionalLight position={[-6, 3, -5]} intensity={0.85} color="#38BDF8" />
+          <directionalLight position={[2, -5, 3]} intensity={0.48} color="#F59E0B" />
 
           {/* Local procedural studio reflections — no external HDRI fetch */}
           <Environment resolution={64} frames={1}>
             <Lightformer
               form="rect"
-              intensity={1.3}
+              intensity={1.65}
               color="#F1F5F9"
-              scale={[6, 2, 1]}
+              scale={[6, 2.2, 1]}
               position={[0, 5, 3]}
               rotation={[Math.PI / 2.6, 0, 0]}
             />
             <Lightformer
               form="rect"
-              intensity={0.55}
+              intensity={0.8}
               color="#38BDF8"
-              scale={[4, 4, 1]}
+              scale={[4.5, 4, 1]}
               position={[-5, 1, 2]}
               rotation={[0, Math.PI / 2.2, 0]}
             />
             <Lightformer
               form="rect"
-              intensity={0.45}
+              intensity={0.6}
               color="#F59E0B"
-              scale={[4, 2, 1]}
+              scale={[4, 2.2, 1]}
               position={[5, -2, 2]}
               rotation={[0, -Math.PI / 2.2, 0]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={0.75}
+              color="#94A3B8"
+              scale={[5, 2.5, 1]}
+              position={[0, 3, -5]}
+              rotation={[0.25, 0, 0]}
             />
           </Environment>
 

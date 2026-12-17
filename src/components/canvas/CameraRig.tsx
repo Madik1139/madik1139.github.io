@@ -7,6 +7,7 @@ import {
   subscribeSandboxConfig,
   subscribeSandboxInvalidate,
 } from '../../state/scrollStore';
+import { computeHeroStageFraming } from './heroStageFraming';
 import {
   clampSandboxPanTarget,
   clearSandboxViewportFraming,
@@ -73,6 +74,32 @@ export function CameraRig({ viewport, reducedMotion, canvasWrapperRef }: CameraR
   const clampedTargetRef = useRef(new THREE.Vector3());
   const panCorrectionRef = useRef(new THREE.Vector3());
   const viewportSyncRef = useRef(createSandboxViewportSyncState());
+  const heroViewOffsetActiveRef = useRef(false);
+  const heroLastOffsetXRef = useRef(0);
+  const heroLastOffsetYRef = useRef(0);
+  const heroLastWidthRef = useRef(0);
+  const heroLastHeightRef = useRef(0);
+  const canvasOpacityRef = useRef(1);
+  const lastCanvasOpacityStrRef = useRef('');
+
+  const applyCanvasOpacity = useCallback(
+    (targetOpacity: number, dt: number, snap: boolean) => {
+      const wrapper = canvasWrapperRef.current;
+      if (!wrapper) return;
+      const clampedTarget = Math.max(0, Math.min(1, targetOpacity));
+      const next = snap
+        ? clampedTarget
+        : THREE.MathUtils.damp(canvasOpacityRef.current, clampedTarget, 5.5, dt);
+      canvasOpacityRef.current = Math.abs(next - clampedTarget) < 0.002 ? clampedTarget : next;
+      const formatted =
+        canvasOpacityRef.current >= 0.998 ? '' : canvasOpacityRef.current.toFixed(3);
+      if (formatted !== lastCanvasOpacityStrRef.current) {
+        wrapper.style.opacity = formatted;
+        lastCanvasOpacityStrRef.current = formatted;
+      }
+    },
+    [canvasWrapperRef]
+  );
 
   const wasSandboxActiveRef = useRef(false);
   const sandboxPhaseRef = useRef<SandboxCameraPhase>('idle');
@@ -130,11 +157,19 @@ export function CameraRig({ viewport, reducedMotion, canvasWrapperRef }: CameraR
     };
   }, [shouldConnectOrbit, sandboxConfig.viewportElement]);
 
-  // Clear camera viewOffset and canvas clip-path on unmount
+  // Clear camera viewOffset, canvas clip-path, and wrapper opacity on unmount
   useEffect(() => {
     const syncState = viewportSyncRef.current;
     return () => {
       clearSandboxViewportFraming(syncState, camera, canvasWrapperRef.current);
+      if (heroViewOffsetActiveRef.current && camera instanceof THREE.PerspectiveCamera) {
+        camera.clearViewOffset();
+        heroViewOffsetActiveRef.current = false;
+      }
+      if (canvasWrapperRef.current) {
+        canvasWrapperRef.current.style.opacity = '';
+        lastCanvasOpacityStrRef.current = '';
+      }
     };
   }, [camera, canvasWrapperRef]);
 
@@ -178,6 +213,7 @@ export function CameraRig({ viewport, reducedMotion, canvasWrapperRef }: CameraR
     if (!reducedMotion) return;
 
     if (scrollState.sandbox.active) {
+      applyCanvasOpacity(1, 0.016, true);
       camera.position.set(pose.position[0], pose.position[1], pose.position[2]);
       lookTargetRef.current.set(pose.target[0], pose.target[1], pose.target[2]);
       syncSandboxViewportFraming(
@@ -203,6 +239,7 @@ export function CameraRig({ viewport, reducedMotion, canvasWrapperRef }: CameraR
 
     clearSandboxViewportFraming(viewportSyncRef.current, camera, canvasWrapperRef.current);
     const sample = getStaticReducedMotionState(viewport, sampleRef.current);
+    applyCanvasOpacity(sample.sceneDim, 0.016, true);
     camera.position.set(sample.cameraX, sample.cameraY, sample.cameraZ);
     lookTargetRef.current.set(0, sample.objectOffsetY * 0.35, 0);
     camera.lookAt(lookTargetRef.current);
@@ -219,6 +256,7 @@ export function CameraRig({ viewport, reducedMotion, canvasWrapperRef }: CameraR
     size.width,
     size.height,
     invalidate,
+    applyCanvasOpacity,
   ]);
 
   const handleOrbitStart = useCallback(() => {
@@ -271,6 +309,8 @@ export function CameraRig({ viewport, reducedMotion, canvasWrapperRef }: CameraR
 
     // 1. Sandbox Mode — pause scroll-driven camera override and yield control to OrbitControls
     if (sandbox.active) {
+      heroViewOffsetActiveRef.current = false;
+      applyCanvasOpacity(1, dt, reducedMotion);
       const currentPose = getSandboxCameraPose(viewport);
       desiredPosRef.current.set(
         currentPose.position[0],
@@ -417,6 +457,7 @@ export function CameraRig({ viewport, reducedMotion, canvasWrapperRef }: CameraR
 
     if (reducedMotion) {
       const sample = getStaticReducedMotionState(viewport, sampleRef.current);
+      applyCanvasOpacity(sample.sceneDim, dt, true);
       camera.position.set(sample.cameraX, sample.cameraY, sample.cameraZ);
       lookTargetRef.current.set(0, sample.objectOffsetY * 0.35, 0);
       camera.lookAt(lookTargetRef.current);
@@ -424,9 +465,60 @@ export function CameraRig({ viewport, reducedMotion, canvasWrapperRef }: CameraR
     }
 
     const sample = interpolateKeyframes(scrollState.progress, viewport, sampleRef.current);
+    applyCanvasOpacity(sample.sceneDim, dt, false);
 
-    const pointerInfluence = viewport !== 'desktop' ? 0 : 0.24;
-    const targetX = sample.cameraX + scrollState.pointer.x * pointerInfluence;
+    // Dynamically center Chapter 00 optical frustum onto HeroSection's VIEWPORT // CORE_STAGE reticle
+    const fovDeg = camera instanceof THREE.PerspectiveCamera ? camera.fov : 38;
+    const heroFraming = computeHeroStageFraming(
+      scrollState.heroStageElement,
+      scrollState.progress,
+      size.width,
+      size.height,
+      sample.cameraZ,
+      fovDeg,
+      viewport === 'desktop'
+    );
+
+    if (heroFraming.active && camera instanceof THREE.PerspectiveCamera) {
+      const changed =
+        !heroViewOffsetActiveRef.current ||
+        heroLastWidthRef.current !== size.width ||
+        heroLastHeightRef.current !== size.height ||
+        Math.abs(heroFraming.offsetX - heroLastOffsetXRef.current) > 0.1 ||
+        Math.abs(heroFraming.offsetY - heroLastOffsetYRef.current) > 0.1;
+
+      if (changed) {
+        camera.setViewOffset(
+          size.width,
+          size.height,
+          heroFraming.offsetX,
+          heroFraming.offsetY,
+          size.width,
+          size.height
+        );
+        heroViewOffsetActiveRef.current = true;
+        heroLastWidthRef.current = size.width;
+        heroLastHeightRef.current = size.height;
+        heroLastOffsetXRef.current = heroFraming.offsetX;
+        heroLastOffsetYRef.current = heroFraming.offsetY;
+      }
+    } else if (heroViewOffsetActiveRef.current && camera instanceof THREE.PerspectiveCamera) {
+      camera.clearViewOffset();
+      heroViewOffsetActiveRef.current = false;
+    }
+
+    const effectiveCameraX = heroFraming.active
+      ? THREE.MathUtils.lerp(sample.cameraX, 0, heroFraming.blend)
+      : sample.cameraX;
+    const effectiveOffsetX = heroFraming.active
+      ? THREE.MathUtils.lerp(sample.objectOffsetX, 0, heroFraming.blend)
+      : sample.objectOffsetX;
+    const effectiveOffsetY = heroFraming.active
+      ? THREE.MathUtils.lerp(sample.objectOffsetY, 0, heroFraming.blend)
+      : sample.objectOffsetY;
+
+    const pointerInfluence = viewport !== 'desktop' ? 0 : heroFraming.active ? 0.14 : 0.24;
+    const targetX = effectiveCameraX + scrollState.pointer.x * pointerInfluence;
     const targetY = sample.cameraY + scrollState.pointer.y * (pointerInfluence * 0.7);
     const targetZ = sample.cameraZ;
 
@@ -437,13 +529,13 @@ export function CameraRig({ viewport, reducedMotion, canvasWrapperRef }: CameraR
 
     lookTargetRef.current.x = THREE.MathUtils.damp(
       lookTargetRef.current.x,
-      sample.objectOffsetX * 0.22,
+      effectiveOffsetX * 0.22,
       damping,
       dt
     );
     lookTargetRef.current.y = THREE.MathUtils.damp(
       lookTargetRef.current.y,
-      sample.objectOffsetY * 0.35,
+      effectiveOffsetY * 0.35,
       damping,
       dt
     );

@@ -19,6 +19,7 @@ export interface ScrollState {
   pointer: { x: number; y: number }; // Normalized -1..1 for subtle 3D tilt
   highlightedLayer: SkillHighlightLayer;
   activeProjectAccent: string; // Hex accent color for Chapter 04 lighting
+  heroStageElement: HTMLElement | null; // Chapter 00 reticle DOM node for dynamic desktop centering
   sandbox: SandboxState;
 }
 
@@ -38,7 +39,7 @@ export type StoreSignalListener = () => void;
 
 export const DEFAULT_PROJECT_ACCENT = '#F59E0B';
 export const DEFAULT_SANDBOX_EXPLODE = 0.35;
-export const DEFAULT_SANDBOX_WHEEL_ZOOM = true;
+export const DEFAULT_SANDBOX_WHEEL_ZOOM = false;
 
 export const scrollState: ScrollState = {
   progress: 0,
@@ -46,6 +47,7 @@ export const scrollState: ScrollState = {
   pointer: { x: 0, y: 0 },
   highlightedLayer: 'none',
   activeProjectAccent: DEFAULT_PROJECT_ACCENT,
+  heroStageElement: null,
   sandbox: {
     active: false,
     fullscreen: false,
@@ -171,6 +173,10 @@ export function setSandboxWheelZoomEnabled(enabled: boolean): void {
   if (scrollState.sandbox.wheelZoomEnabled === enabled) return;
   scrollState.sandbox.wheelZoomEnabled = enabled;
   emitSandboxConfig();
+}
+
+export function setHeroStageElement(element: HTMLElement | null): void {
+  scrollState.heroStageElement = element;
 }
 
 export function setSandboxViewportElement(element: HTMLElement | null): void {

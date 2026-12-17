@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Briefcase, ChevronDown, MapPin } from 'lucide-react';
-import type { ChapterMeta, ExperienceItem } from '../../data/cvData';
+import { Award, Briefcase, ChevronDown, ExternalLink, GraduationCap, MapPin } from 'lucide-react';
+import type {
+  CertificationItem,
+  ChapterMeta,
+  EducationItem,
+  ExperienceItem,
+} from '../../data/cvData';
 import { getPrefersReducedMotion } from '../../hooks/useReducedMotion';
 import { ChapterHeader } from './ChapterHeader';
 
@@ -11,6 +16,8 @@ gsap.registerPlugin(ScrollTrigger);
 interface ExperienceSectionProps {
   readonly chapter: ChapterMeta;
   readonly experiences: readonly ExperienceItem[];
+  readonly education?: readonly EducationItem[];
+  readonly certifications?: readonly CertificationItem[];
 }
 
 function createInitialExpandedState(
@@ -23,7 +30,12 @@ function createInitialExpandedState(
   return initial;
 }
 
-export function ExperienceSection({ chapter, experiences }: ExperienceSectionProps) {
+export function ExperienceSection({
+  chapter,
+  experiences,
+  education = [],
+  certifications = [],
+}: ExperienceSectionProps) {
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>(() =>
     createInitialExpandedState(experiences)
   );
@@ -199,7 +211,7 @@ export function ExperienceSection({ chapter, experiences }: ExperienceSectionPro
                       </ul>
 
                       <span className="tabular-nums-strict font-mono text-[10px] tracking-[0.12em] text-ink-secondary">
-                        {item.achievements.length} LOGS
+                        {item.achievements.length} HIGHLIGHTS
                       </span>
                     </div>
                   </article>
@@ -207,6 +219,75 @@ export function ExperienceSection({ chapter, experiences }: ExperienceSectionPro
               );
             })}
           </ol>
+
+          {/* Education & Certifications Sub-Panel */}
+          {education.length > 0 || certifications.length > 0 ? (
+            <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {education.length > 0 ? (
+                <div className="blueprint-card rounded-lg p-5 sm:p-6">
+                  <div className="flex items-center gap-2 border-b border-blueprint-border pb-3 font-mono text-xs tracking-[0.14em] text-accent-secondary">
+                    <GraduationCap className="h-4 w-4 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />
+                    <span>EDUCATION</span>
+                  </div>
+                  <ul className="mt-4 space-y-4">
+                    {education.map((edu) => (
+                      <li key={edu.id} className="space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tracking-[0.1em]">
+                          <span className="tabular-nums-strict text-accent-primary">{edu.period}</span>
+                          {edu.location ? (
+                            <span className="text-ink-secondary">{edu.location}</span>
+                          ) : null}
+                        </div>
+                        <h3 className="text-sm font-semibold leading-snug text-ink-primary sm:text-base">
+                          {edu.degree}
+                        </h3>
+                        <p className="text-xs font-medium text-accent-secondary sm:text-sm">
+                          {edu.institution}
+                        </p>
+                        {edu.note ? (
+                          <p className="text-xs leading-[1.6] text-ink-secondary">{edu.note}</p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {certifications.length > 0 ? (
+                <div className="blueprint-card rounded-lg p-5 sm:p-6">
+                  <div className="flex items-center gap-2 border-b border-blueprint-border pb-3 font-mono text-xs tracking-[0.14em] text-accent-secondary">
+                    <Award className="h-4 w-4 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />
+                    <span>CERTIFICATIONS</span>
+                  </div>
+                  <ul className="mt-4 space-y-3.5">
+                    {certifications.map((cert) => (
+                      <li key={cert.id} className="space-y-1">
+                        <span className="tabular-nums-strict font-mono text-[11px] tracking-[0.1em] text-accent-primary">
+                          {cert.year}
+                        </span>
+                        <h3 className="text-sm font-semibold leading-snug text-ink-primary sm:text-base">
+                          {cert.credentialUrl ? (
+                            <a
+                              href={cert.credentialUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 transition-colors hover:text-accent-primary"
+                            >
+                              <span>{cert.name}</span>
+                              <ExternalLink className="h-3 w-3 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                            </a>
+                          ) : (
+                            cert.name
+                          )}
+                        </h3>
+                        <p className="text-xs text-ink-secondary sm:text-sm">{cert.issuer}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         {/* Right: Spatial Zone for 3D Core (desktop) */}

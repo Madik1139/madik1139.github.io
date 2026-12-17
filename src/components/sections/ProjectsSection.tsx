@@ -41,16 +41,24 @@ export function ProjectsSection({ chapter, projects }: ProjectsSectionProps) {
     [projects]
   );
 
+  const usePinnedHorizontal = projects.length >= 4;
+
   useEffect(() => {
     const firstProject = projects[0];
     if (firstProject) {
       setActiveProjectAccent(firstProject.accentColor);
     }
 
+    if (!usePinnedHorizontal) {
+      return () => {
+        setActiveProjectAccent(DEFAULT_PROJECT_ACCENT);
+      };
+    }
+
     const section = sectionRef.current;
     const viewport = viewportRef.current;
     const track = trackRef.current;
-    if (!section || !viewport || !track || projects.length === 0) return;
+    if (!section || !viewport || !track) return;
 
     const mm = gsap.matchMedia();
 
@@ -103,7 +111,7 @@ export function ProjectsSection({ chapter, projects }: ProjectsSectionProps) {
       mm.revert();
       setActiveProjectAccent(DEFAULT_PROJECT_ACCENT);
     };
-  }, [projects]);
+  }, [projects, usePinnedHorizontal]);
 
   const activeProject = projects[activeIndex] ?? projects[0];
 
@@ -112,7 +120,11 @@ export function ProjectsSection({ chapter, projects }: ProjectsSectionProps) {
       ref={sectionRef}
       id={chapter.id}
       aria-labelledby="projects-heading"
-      className="relative py-24 sm:py-32 lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:pt-24 lg:pb-8 motion-safe:lg:h-screen"
+      className={`relative py-24 sm:py-32 ${
+        usePinnedHorizontal
+          ? 'lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:pt-24 lg:pb-8 motion-safe:lg:h-screen'
+          : ''
+      }`}
     >
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -139,31 +151,41 @@ export function ProjectsSection({ chapter, projects }: ProjectsSectionProps) {
               </span>
             </div>
 
-            {/* Desktop horizontal scroll progress rail */}
-            <div
-              aria-hidden="true"
-              className="hidden h-1 w-48 overflow-hidden rounded-full bg-surface motion-safe:lg:block"
-            >
+            {/* Desktop horizontal scroll progress rail (only when >= 4 projects engage pinned track) */}
+            {usePinnedHorizontal ? (
               <div
-                ref={progressBarRef}
-                className="h-full w-full origin-left bg-accent-primary"
-                style={{ transform: 'scaleX(0)' }}
-              />
-            </div>
+                aria-hidden="true"
+                className="hidden h-1 w-48 overflow-hidden rounded-full bg-surface motion-safe:lg:block"
+              >
+                <div
+                  ref={progressBarRef}
+                  className="h-full w-full origin-left bg-accent-primary"
+                  style={{ transform: 'scaleX(0)' }}
+                />
+              </div>
+            ) : null}
           </div>
         </div>
 
-        {/* Viewport clips horizontal track on desktop while mobile & reduced-motion remain grid */}
-        <div ref={viewportRef} className="mt-10 overflow-hidden lg:mt-6">
+        {/* Viewport clips horizontal track when pinned (>= 4 projects); <= 3 projects use instant-scan grid */}
+        <div
+          ref={viewportRef}
+          className={`mt-10 ${usePinnedHorizontal ? 'overflow-hidden lg:mt-6' : ''}`}
+        >
           <div
             ref={trackRef}
-            className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 motion-safe:lg:flex motion-safe:lg:w-max motion-safe:lg:flex-nowrap motion-safe:lg:gap-6 motion-safe:lg:will-change-transform"
+            className={`grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 ${
+              usePinnedHorizontal
+                ? 'motion-safe:lg:flex motion-safe:lg:w-max motion-safe:lg:flex-nowrap motion-safe:lg:gap-6 motion-safe:lg:will-change-transform'
+                : ''
+            }`}
           >
             {projects.map((project, index) => (
               <ProjectCard
                 key={project.id}
                 project={project}
                 isActive={index === activeIndex}
+                isHorizontalTrack={usePinnedHorizontal}
                 onActivate={handleActivateProject}
                 onInspect={setSelectedProject}
               />

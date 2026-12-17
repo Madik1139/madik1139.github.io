@@ -130,27 +130,27 @@ Baik versi *placeholder* prosedural (Fase 3) maupun file `.glb` final dari Blend
 
 | Nama Mesh / Group | Peran Visual | Animasi Utama |
 | :--- | :--- | :--- |
-| `Shell_Outer` | Kerangka pelindung luar | Transisi *wireframe* (Bab 00) -> solid gelap (Bab 01); membuka sedikit saat *exploded view* |
-| `Layer_Frontend` | Pelat antarmuka atas | Mengangkat naik pada sumbu `+Y` di Bab 02; menyala saat hover kategori Frontend |
-| `Layer_Logic` | Pelat sirkuit & logika tengah | Menjadi titik tengah dengan aksen amber; menyala saat hover kategori Backend/Architecture |
-| `Layer_Infra` | Blok fondasi bawah | Turun pada sumbu `-Y` di Bab 02; menyala saat hover kategori DevOps/Data/Tools |
-| `Core_Signal` | Inti bercahaya di pusat | Intensitas *emissive* meningkat progresif dari redup (`0.3`) hingga menyala penuh (`2.0`) di Bab 05 |
+| `Shell_Outer` | Kerangka pelindung luar (3 armor shroud 120°) | Progresi *Macro Wireframe* (Bab 00) -> *Detailed Multi-Tone CAD* (Bab 01) -> 100% solid gelap `depthWrite: true` (Bab 02–05); melebar progresif menuju puncak *exploded view* (Bab 02) lalu merakit & mengunci utuh di Bab 04–05 |
+| `Layer_Frontend` | Pelat antarmuka atas | Terurai bertahap dari Bab 00–01 menuju puncak `+Y` di Bab 02, lalu merakit utuh di Bab 03–05; menyala saat hover kategori Frontend |
+| `Layer_Logic` | Pelat sirkuit & logika tengah | Menjadi titik tengah dengan sirkuit bus bar amber `#F59E0B` yang berpendar kuat di Bab 01 (CAD) & Bab 05 (*Live Signal*); menyala saat hover kategori Backend/Architecture |
+| `Layer_Infra` | Blok fondasi bawah | Terurai bertahap dari Bab 00–01 menuju puncak `-Y` di Bab 02, lalu merakit utuh di Bab 03–05; menyala saat hover kategori DevOps/Data/Tools |
+| `Core_Signal` | Inti bercahaya di pusat | Intensitas *emissive* meningkat progresif dari `0.40` hingga puncak *live state* (`2.20`) memancar lewat celah ekuator di Bab 05 |
 
 #### 3.3 Camera & Exploded View Keyframe Matrix
 Digunakan di `src/components/canvas/sceneKeyframes.ts` untuk menginterpolasi adegan secara kontinu (koordinat desktop; di mobile `cameraPos.x` dikunci mendekati `0` dan `z` agak menjauh):
 
-| Progres | Babak | Camera Position `[x, y, z]` | Object Offset `[x, y]` | Explode Factor (`0..1`) | Wireframe Blend (`1..0`) | Core Emissive |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `0.00` | 00 Hero | `[-0.3, 0.35, 5.4]` | `[+1.05, 0.0]` | `0.0` | `1.0` | `0.35` |
-| `0.22` | 01 About | `[0.8, 0.2, 4.6]` | `[-1.3, 0.0]` | `0.1` | `0.0` | `0.60` |
-| `0.42` | 02 Skills | `[0, 0.72, 6.5]` | `[0.0, -0.26]` | `1.0` | `0.0` | `1.00` |
-| `0.62` | 03 Experience | `[-0.9, 0.3, 5.0]` | `[+1.3, 0.0]` | `0.2` | `0.0` | `1.10` |
-| `0.82` | 04 Projects | `[0, -0.2, 7.2]` | `[0.0, +0.15]` | `0.0` | `0.15` | `0.70` |
-| `0.94` | 05 Contact | `[0, 0.45, 5.2]` | `[0.0, +0.56]` | `0.0` | `0.0` | `2.00` |
-| `1.00` | 06 Sandbox | `[2.45, 1.35, 6.45]` | `[0.0, +0.12]` | `0.35` *(manual)* | `0.0` *(manual)* | `1.45` |
+| Progres | Babak | Camera Position `[x, y, z]` | Object Offset `[x, y]` | Explode (`0..1`) | Wireframe Blend (`1..0`) | CAD Detail (`0..1`) | Core Emissive |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `0.00` | 00 Overview | `[-0.20, 0.32, 6.60]` *(diselaraskan via `heroStageFraming`)* | `[+1.45, +0.04]` | `0.32` | `1.0` | `0.0` | `0.40` |
+| `0.22` | 01 About | `[0.80, 0.22, 5.15]` | `[-1.30, 0.00]` | `0.62` | `1.0` | `1.0` | `0.65` |
+| `0.42` | 02 Skills | `[0.00, 0.72, 6.50]` | `[0.00, -0.26]` | `1.00` | `0.0` | `1.0` | `1.00` |
+| `0.62` | 03 Experience | `[-0.90, 0.30, 5.30]` | `[+1.30, 0.00]` | `0.42` | `0.0` | `1.0` | `1.15` |
+| `0.82` | 04 Projects | `[0.00, -0.20, 7.20]` | `[0.00, +0.15]` | `0.00` | `0.0` | `1.0` | `0.75` |
+| `0.94` | 05 Contact | `[0.00, 0.55, 5.75]` | `[0.00, +0.62]` | `0.00` | `0.0` | `1.0` | `2.20` |
+| `1.00` | 06 3D Lab | `[2.40, 1.30, 6.30]` | `[0.00, 0.00]` | `0.35` *(manual)* | `0.0` *(manual)* | `1.0` | `1.45` |
 
 #### 3.4 Data Layer (`src/data/cvData.ts`)
-Seluruh konten CV terpusat di satu file TypeScript bertipe ketat agar mudah diperbarui tanpa menyentuh kode komponen UI atau 3D. Mencakup interface: `ProfileData`, `SkillGroup` (dengan properti `meshTarget: SkillHighlightLayer`), `ExperienceItem`, `ProjectItem`, dan `ContactLink`.
+Seluruh konten CV terpusat di satu file TypeScript bertipe ketat agar mudah diperbarui tanpa menyentuh kode komponen UI atau 3D. Mencakup interface: `ProfileData`, `SkillGroup` (dengan properti `meshTarget: SkillHighlightLayer`), `ExperienceItem`, `EducationItem`, `CertificationItem`, `ProjectItem`, `ContactLink`, dan `SandboxData`.
 
 ---
 

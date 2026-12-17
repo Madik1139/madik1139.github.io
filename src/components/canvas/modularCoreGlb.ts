@@ -3,6 +3,11 @@ import { scrollState } from '../../state/scrollStore';
 import type { ModularCorePalette } from './modularCoreFrame';
 import type { InterpolatedSceneState } from './sceneKeyframes';
 
+export interface GlbMaterialHandle {
+  readonly material: THREE.MeshStandardMaterial;
+  readonly baseColor: THREE.Color;
+}
+
 export interface PreparedGlbCore {
   readonly scene: THREE.Object3D;
   readonly shellOuter: THREE.Object3D;
@@ -14,11 +19,11 @@ export interface PreparedGlbCore {
   readonly restLogicY: number;
   readonly restInfraY: number;
   readonly restShellScale: THREE.Vector3;
-  readonly shellMaterials: readonly THREE.MeshStandardMaterial[];
-  readonly frontendMaterials: readonly THREE.MeshStandardMaterial[];
-  readonly logicMaterials: readonly THREE.MeshStandardMaterial[];
-  readonly infraMaterials: readonly THREE.MeshStandardMaterial[];
-  readonly coreMaterials: readonly THREE.MeshStandardMaterial[];
+  readonly shellMaterials: readonly GlbMaterialHandle[];
+  readonly frontendMaterials: readonly GlbMaterialHandle[];
+  readonly logicMaterials: readonly GlbMaterialHandle[];
+  readonly infraMaterials: readonly GlbMaterialHandle[];
+  readonly coreMaterials: readonly GlbMaterialHandle[];
   readonly shellEdgeMat: THREE.LineBasicMaterial;
   readonly frontendEdgeMat: THREE.LineBasicMaterial;
   readonly logicEdgeMat: THREE.LineBasicMaterial;
@@ -51,18 +56,22 @@ function attachCleanEdgesOverlay(
 
 function collectStandardMaterials(
   node: THREE.Object3D,
-  out: THREE.MeshStandardMaterial[]
+  out: GlbMaterialHandle[],
+  seen: Set<THREE.MeshStandardMaterial>
 ): void {
   node.traverse((child) => {
     if (!(child instanceof THREE.Mesh)) return;
     const materials = Array.isArray(child.material) ? child.material : [child.material];
     for (const mat of materials) {
-      if (mat instanceof THREE.MeshStandardMaterial && !out.includes(mat)) {
-        mat.transparent = true;
+      if (mat instanceof THREE.MeshStandardMaterial && !seen.has(mat)) {
+        seen.add(mat);
         mat.polygonOffset = true;
         mat.polygonOffsetFactor = 1;
         mat.polygonOffsetUnits = 1;
-        out.push(mat);
+        out.push({
+          material: mat,
+          baseColor: mat.color.clone(),
+        });
       }
     }
   });
@@ -105,23 +114,30 @@ export function prepareGlbCoreScene(sourceScene: THREE.Object3D): PreparedGlbCor
     }
   });
 
-  const shellMaterials: THREE.MeshStandardMaterial[] = [];
-  const frontendMaterials: THREE.MeshStandardMaterial[] = [];
-  const logicMaterials: THREE.MeshStandardMaterial[] = [];
-  const infraMaterials: THREE.MeshStandardMaterial[] = [];
-  const coreMaterials: THREE.MeshStandardMaterial[] = [];
+  const shellMaterials: GlbMaterialHandle[] = [];
+  const frontendMaterials: GlbMaterialHandle[] = [];
+  const logicMaterials: GlbMaterialHandle[] = [];
+  const infraMaterials: GlbMaterialHandle[] = [];
+  const coreMaterials: GlbMaterialHandle[] = [];
+  const seenMaterials = new Set<THREE.MeshStandardMaterial>();
 
-  collectStandardMaterials(shellOuter, shellMaterials);
-  collectStandardMaterials(layerFrontend, frontendMaterials);
-  collectStandardMaterials(layerLogic, logicMaterials);
-  collectStandardMaterials(layerInfra, infraMaterials);
-  collectStandardMaterials(coreSignal, coreMaterials);
+  collectStandardMaterials(shellOuter, shellMaterials, seenMaterials);
+  collectStandardMaterials(layerFrontend, frontendMaterials, seenMaterials);
+  collectStandardMaterials(layerLogic, logicMaterials, seenMaterials);
+  collectStandardMaterials(layerInfra, infraMaterials, seenMaterials);
+  collectStandardMaterials(coreSignal, coreMaterials, seenMaterials);
 
-  const shellEdgeMat = new THREE.LineBasicMaterial({ color: '#38BDF8', transparent: true, opacity: 0.85 });
-  const frontendEdgeMat = new THREE.LineBasicMaterial({ color: '#38BDF8', transparent: true, opacity: 0.78 });
-  const logicEdgeMat = new THREE.LineBasicMaterial({ color: '#F59E0B', transparent: true, opacity: 0.72 });
-  const infraEdgeMat = new THREE.LineBasicMaterial({ color: '#94A3B8', transparent: true, opacity: 0.7 });
-  const coreEdgeMat = new THREE.LineBasicMaterial({ color: '#38BDF8', transparent: true, opacity: 0.75 });
+  coreSignal.renderOrder = 1;
+  layerLogic.renderOrder = 2;
+  layerFrontend.renderOrder = 3;
+  layerInfra.renderOrder = 3;
+  shellOuter.renderOrder = 4;
+
+  const shellEdgeMat = new THREE.LineBasicMaterial({ color: '#38BDF8', transparent: true, opacity: 0.78 });
+  const frontendEdgeMat = new THREE.LineBasicMaterial({ color: '#38BDF8', transparent: true, opacity: 0.54 });
+  const logicEdgeMat = new THREE.LineBasicMaterial({ color: '#38BDF8', transparent: true, opacity: 0.54 });
+  const infraEdgeMat = new THREE.LineBasicMaterial({ color: '#38BDF8', transparent: true, opacity: 0.54 });
+  const coreEdgeMat = new THREE.LineBasicMaterial({ color: '#F59E0B', transparent: true, opacity: 0.9 });
 
   disposableMaterials.push(shellEdgeMat, frontendEdgeMat, logicEdgeMat, infraEdgeMat, coreEdgeMat);
 
@@ -190,27 +206,44 @@ function lerpOrSnapColor(
   }
 }
 
+function smoothstep01(t: number): number {
+  const clamped = Math.max(0, Math.min(1, t));
+  return clamped * clamped * (3 - 2 * clamped);
+}
+
 function animateGlbLayerMaterials(
-  materials: readonly THREE.MeshStandardMaterial[],
+  materials: readonly GlbMaterialHandle[],
   edgeMat: THREE.LineBasicMaterial,
   active: boolean,
+  dimmed: boolean,
   accentColor: THREE.Color,
   idleEdgeColor: THREE.Color,
+  palette: ModularCorePalette,
   solidOpacityTarget: number,
   wireOpacityTarget: number,
   idleEmissive: number,
   activeEmissive: number,
-  dampFactor: number,
+  surfaceDamp: number,
   dt: number,
   snap: boolean
 ): void {
-  for (const mat of materials) {
-    mat.opacity = dampOrSnap(mat.opacity, Math.max(0.06, solidOpacityTarget), dampFactor, dt, snap);
-    mat.depthWrite = mat.opacity > 0.72;
+  for (const { material: mat, baseColor } of materials) {
+    const nextOpacity = dampOrSnap(mat.opacity, solidOpacityTarget, surfaceDamp, dt, snap);
+    const isOpaque = nextOpacity >= 0.985;
+    mat.opacity = isOpaque ? 1.0 : nextOpacity;
+    mat.visible = mat.opacity > 0.005;
+    mat.transparent = !isOpaque;
+    mat.depthWrite = isOpaque;
+    const shadeT = smoothstep01(mat.opacity);
+    palette.surfaceScratch
+      .copy(palette.canvasDark)
+      .lerp(dimmed ? palette.slateDimmed : baseColor, 0.25 + shadeT * 0.75);
+    lerpOrSnapColor(mat.color, palette.surfaceScratch, 10, dt, snap);
+    mat.envMapIntensity = shadeT * shadeT;
     lerpOrSnapColor(mat.emissive, accentColor, 8, dt, snap);
     mat.emissiveIntensity = dampOrSnap(
       mat.emissiveIntensity,
-      active ? activeEmissive : idleEmissive,
+      active ? activeEmissive : dimmed ? 0 : idleEmissive,
       8,
       dt,
       snap
@@ -219,11 +252,12 @@ function animateGlbLayerMaterials(
   lerpOrSnapColor(edgeMat.color, active ? accentColor : idleEdgeColor, 8, dt, snap);
   edgeMat.opacity = dampOrSnap(
     edgeMat.opacity,
-    active ? 1.0 : Math.max(0.42, wireOpacityTarget),
-    8,
+    active ? 1.0 : dimmed ? Math.min(0.22, wireOpacityTarget) : wireOpacityTarget,
+    9,
     dt,
     snap
   );
+  edgeMat.visible = edgeMat.opacity > 0.006;
 }
 
 /**
@@ -266,7 +300,7 @@ export function animateGlbCoreFrame(
   root.rotation.y = dampOrSnap(root.rotation.y, targetRotY, dampFactor, dt, snap);
   root.rotation.x = dampOrSnap(root.rotation.x, targetRotX, dampFactor, dt, snap);
 
-  // 2. Exploded view plate separation relative to GLB rest pose
+  // 2. Exploded view vertical plate separation relative to GLB rest pose
   const explode = sample.explodeFactor;
   prepared.layerFrontend.position.y = dampOrSnap(
     prepared.layerFrontend.position.y,
@@ -290,65 +324,89 @@ export function animateGlbCoreFrame(
     snap
   );
 
-  const shellScaleMult = 1.0 + explode * 0.14;
+  const shellXZMult = 1.0 + explode * 0.14;
+  const shellYMult = 1.0 + explode * 0.14;
   prepared.shellOuter.scale.set(
     dampOrSnap(
       prepared.shellOuter.scale.x,
-      prepared.restShellScale.x * shellScaleMult,
+      prepared.restShellScale.x * shellXZMult,
       dampFactor,
       dt,
       snap
     ),
     dampOrSnap(
       prepared.shellOuter.scale.y,
-      prepared.restShellScale.y * shellScaleMult,
+      prepared.restShellScale.y * shellYMult,
       dampFactor,
       dt,
       snap
     ),
     dampOrSnap(
       prepared.shellOuter.scale.z,
-      prepared.restShellScale.z * shellScaleMult,
+      prepared.restShellScale.z * shellXZMult,
       dampFactor,
       dt,
       snap
     )
   );
 
-  // 3. Smooth EdgesGeometry wireframe -> matte solid blend on Shell_Outer & plates
+  // 3. Progressive Multi-Tone CAD Wireframe -> Matte Dark Solid (staggered, zero depthWrite pop)
   const sandboxHighlight = isSandbox ? scrollState.sandbox.highlightedLayer : 'all';
   const isSandboxCoreFocused = isSandbox && sandboxHighlight === 'core';
   const isSandboxPlateFocused =
     isSandbox && sandboxHighlight !== 'all' && sandboxHighlight !== 'core';
+  const isInternalLayerFocused = isSandboxCoreFocused || isSandboxPlateFocused;
 
-  const solidFactor = 1 - sample.wireframeBlend;
-  const solidVisibility = (0.06 + solidFactor * 0.88) * sample.sceneDim;
-  const wireVisibility = (0.42 + sample.wireframeBlend * 0.48) * Math.max(0.55, sample.sceneDim);
-  const shellFocusScale = isSandboxCoreFocused ? 0.42 : 1.0;
-
-  for (const mat of prepared.shellMaterials) {
-    mat.opacity = dampOrSnap(
-      mat.opacity,
-      (0.04 + solidFactor * 0.48) * sample.sceneDim * shellFocusScale,
-      dampFactor,
+  const targetSolidFactor = Math.max(0, Math.min(1, 1 - sample.wireframeBlend));
+  if (!palette.hasInitializedSolidFactor || snap) {
+    palette.currentSolidFactor = targetSolidFactor;
+    palette.hasInitializedSolidFactor = true;
+  } else {
+    const solidDamp = isSandbox ? 2.9 : 3.8;
+    palette.currentSolidFactor = dampOrSnap(
+      palette.currentSolidFactor,
+      targetSolidFactor,
+      solidDamp,
       dt,
-      snap
-    );
-    mat.emissiveIntensity = dampOrSnap(
-      mat.emissiveIntensity,
-      0.06 * solidFactor,
-      dampFactor,
-      dt,
-      snap
+      false
     );
   }
+
+  const s = palette.currentSolidFactor;
+  const cadDetail = sample.cadDetailBlend;
+  const innerSolid = s <= 0.005 ? 0 : s >= 0.995 ? 1 : smoothstep01((s - 0.04) / 0.68);
+  const shellSolid = s <= 0.005 ? 0 : s >= 0.995 ? 1 : smoothstep01((s - 0.22) / 0.74);
+  const surfaceDamp = 10.5;
+  const showShellSolid = shellSolid > 0.005 && !isInternalLayerFocused;
+  const shellSolidTarget = showShellSolid ? shellSolid : 0.0;
+
+  for (const { material: mat, baseColor } of prepared.shellMaterials) {
+    const nextOpacity = dampOrSnap(mat.opacity, shellSolidTarget, surfaceDamp, dt, snap);
+    const isOpaque = nextOpacity >= 0.985;
+    mat.opacity = isOpaque ? 1.0 : nextOpacity;
+    mat.visible = mat.opacity > 0.005;
+    mat.transparent = !isOpaque;
+    mat.depthWrite = isOpaque;
+    const shadeT = smoothstep01(mat.opacity);
+    palette.surfaceScratch.copy(palette.canvasDark).lerp(baseColor, 0.25 + shadeT * 0.75);
+    lerpOrSnapColor(mat.color, palette.surfaceScratch, 10, dt, snap);
+    mat.envMapIntensity = shadeT * shadeT;
+    mat.emissiveIntensity = dampOrSnap(mat.emissiveIntensity, 0.06 * shellSolid, dampFactor, dt, snap);
+  }
+  const shellHueT = isInternalLayerFocused ? 0 : smoothstep01((s - 0.35) / 0.5);
+  palette.lineScratch.copy(palette.cyan).lerp(palette.slateBorder, shellHueT);
+  lerpOrSnapColor(prepared.shellEdgeMat.color, palette.lineScratch, 8, dt, snap);
+  const shellEdgeOpacity = isInternalLayerFocused
+    ? 0.34
+    : THREE.MathUtils.lerp(0.76 + cadDetail * 0.06, 0.46, s);
   prepared.shellEdgeMat.opacity = dampOrSnap(
     prepared.shellEdgeMat.opacity,
-    wireVisibility * (isSandboxCoreFocused ? 0.45 : 1.0),
-    dampFactor,
+    shellEdgeOpacity,
+    9,
     dt,
     snap
   );
+  prepared.shellEdgeMat.visible = prepared.shellEdgeMat.opacity > 0.006;
 
   // 4. Skill category hover/focus & Sandbox layer highlights
   const activeHighlight = isSandbox
@@ -360,56 +418,70 @@ export function animateGlbCoreFrame(
   const logicActive = activeHighlight === 'logic';
   const infraActive = activeHighlight === 'infra';
 
-  const dimPlateSolid = (active: boolean): number => {
-    if (isSandboxCoreFocused) return solidVisibility * 0.34;
-    if (isSandboxPlateFocused && !active) return solidVisibility * 0.5;
-    return solidVisibility;
-  };
-  const dimPlateWire = (active: boolean): number => {
-    if (isSandboxCoreFocused) return wireVisibility * 0.4;
-    if (isSandboxPlateFocused && !active) return wireVisibility * 0.55;
-    return wireVisibility;
-  };
+  const plateSolidTarget = !isSandboxCoreFocused ? innerSolid : 0.0;
+  const frontendWireTarget = isSandboxCoreFocused
+    ? 0.28
+    : THREE.MathUtils.lerp(0.54 + cadDetail * 0.16, 0.42, s);
+  const logicWireTarget = isSandboxCoreFocused
+    ? 0.42
+    : THREE.MathUtils.lerp(0.54 + cadDetail * 0.34, 0.44, s);
+  const infraWireTarget = isSandboxCoreFocused
+    ? 0.24
+    : THREE.MathUtils.lerp(0.52 + cadDetail * 0.04, 0.4, s);
 
+  const deckHueT = smoothstep01((s - 0.25) / 0.5);
+  palette.lineScratch.copy(palette.cyan).lerp(palette.slateBorder, deckHueT);
   animateGlbLayerMaterials(
     prepared.frontendMaterials,
     prepared.frontendEdgeMat,
     frontendActive,
+    isSandboxPlateFocused && !frontendActive,
     palette.cyan,
-    palette.slateBorder,
-    dimPlateSolid(frontendActive),
-    dimPlateWire(frontendActive),
-    0.025 * solidFactor,
+    palette.lineScratch,
+    palette,
+    plateSolidTarget,
+    frontendWireTarget,
+    0.025 * innerSolid,
     isSandbox ? 0.56 : 0.42,
-    dampFactor,
+    surfaceDamp,
     dt,
     snap
   );
+  palette.lineScratch
+    .copy(cadDetail > 0.45 ? palette.amber : palette.cyan)
+    .lerp(palette.slateBorder, deckHueT);
   animateGlbLayerMaterials(
     prepared.logicMaterials,
     prepared.logicEdgeMat,
     logicActive,
+    isSandboxPlateFocused && !logicActive,
     palette.amber,
-    palette.slateBorder,
-    dimPlateSolid(logicActive),
-    dimPlateWire(logicActive),
-    0.03 * solidFactor,
+    palette.lineScratch,
+    palette,
+    plateSolidTarget,
+    logicWireTarget,
+    0.03 * innerSolid,
     isSandbox ? 0.6 : 0.48,
-    dampFactor,
+    surfaceDamp,
     dt,
     snap
   );
+  palette.lineScratch
+    .copy(cadDetail < 0.45 ? palette.cyan : palette.slateBorder)
+    .lerp(palette.slateBorder, deckHueT);
   animateGlbLayerMaterials(
     prepared.infraMaterials,
     prepared.infraEdgeMat,
     infraActive,
+    isSandboxPlateFocused && !infraActive,
     palette.cyan,
-    palette.slateBorder,
-    dimPlateSolid(infraActive),
-    dimPlateWire(infraActive),
-    0.025 * solidFactor,
+    palette.lineScratch,
+    palette,
+    plateSolidTarget,
+    infraWireTarget,
+    0.025 * innerSolid,
     isSandbox ? 0.56 : 0.42,
-    dampFactor,
+    surfaceDamp,
     dt,
     snap
   );
@@ -433,50 +505,35 @@ export function animateGlbCoreFrame(
     prepared.coreSignal.rotation.z = Math.sin(elapsed * 0.65) * 0.12;
   }
 
-  for (const mat of prepared.coreMaterials) {
+  for (const { material: mat } of prepared.coreMaterials) {
     lerpOrSnapColor(mat.color, palette.blendedCore, 6, dt, snap);
     lerpOrSnapColor(mat.emissive, palette.blendedCore, 6, dt, snap);
-    mat.opacity = dampOrSnap(
-      mat.opacity,
-      isSandboxCoreFocused ? 1.0 : (0.24 + solidFactor * 0.76) * Math.max(0.55, sample.sceneDim),
-      dampFactor,
-      dt,
-      snap
-    );
+    mat.opacity = 1.0;
+    mat.transparent = false;
+    mat.depthWrite = true;
     mat.emissiveIntensity = dampOrSnap(
       mat.emissiveIntensity,
-      effectiveCoreEmissive * Math.max(0.6, sample.sceneDim),
+      effectiveCoreEmissive,
       dampFactor,
       dt,
       snap
     );
   }
-  lerpOrSnapColor(
-    prepared.coreEdgeMat.color,
-    isSandboxCoreFocused
-      ? palette.amber
-      : sample.projectAccentWeight > 0.2
-        ? palette.blendedCore
-        : palette.cyan,
-    6,
-    dt,
-    snap
-  );
+  lerpOrSnapColor(prepared.coreEdgeMat.color, palette.blendedCore, 6, dt, snap);
   prepared.coreEdgeMat.opacity = dampOrSnap(
     prepared.coreEdgeMat.opacity,
-    isSandboxCoreFocused
-      ? 1.0
-      : (0.5 + sample.wireframeBlend * 0.35) * Math.max(0.5, sample.sceneDim),
-    dampFactor,
+    isSandboxCoreFocused ? 1.0 : THREE.MathUtils.lerp(0.94, 0.72, s),
+    9,
     dt,
     snap
   );
 
   if (coreLight) {
+    const liveSignalBoost = isSandbox ? 0 : smoothstep01((sample.coreEmissive - 1.45) / 0.75);
     lerpOrSnapColor(coreLight.color, palette.blendedCore, 6, dt, snap);
     coreLight.intensity = dampOrSnap(
       coreLight.intensity,
-      effectiveCoreEmissive * 2.1 * sample.sceneDim,
+      effectiveCoreEmissive * (liveSignalBoost > 0.2 ? 2.4 : 2.1),
       dampFactor,
       dt,
       snap

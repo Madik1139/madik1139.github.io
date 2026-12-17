@@ -203,3 +203,60 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  header,
+  nav,
+  canvas,
+  #sandbox,
+  .fixed {
+    display: none !important;
+  }
+
+  main {
+    padding-right: 0 !important;
+  }
+
+  section {
+    min-height: auto !important;
+    height: auto !important;
+    padding-top: 16px !important;
+    padding-bottom: 16px !important;
+    break-inside: avoid;
+  }
+
+  .blueprint-card {
+    background-color: #ffffff !important;
+    backdrop-filter: none !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+
+  [aria-hidden='true'][id^='exp-panel-'] {
+    visibility: visible !important;
+    grid-template-rows: 1fr !important;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  li,
+  span,
+  dd,
+  dt,
+  a {
+    color: #0f172a !important;
+  }
+}

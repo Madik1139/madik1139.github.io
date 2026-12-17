@@ -13,6 +13,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { hasPublicAsset, withBase } from '../../data/assetPaths';
 import { scrollState, subscribeSandboxInvalidate } from '../../state/scrollStore';
+import { computeHeroStageFraming } from './heroStageFraming';
 import { CORE_COLORS, createModularCorePalette } from './modularCoreFrame';
 import {
   animateGlbCoreFrame,
@@ -77,7 +78,7 @@ interface GlbModularCoreProps extends ModularCoreProps {
  */
 function GlbModularCore({ url, viewport, reducedMotion }: GlbModularCoreProps) {
   const gltf = useGLTF(url, DRACO_DECODER_CONFIG);
-  const { invalidate } = useThree();
+  const { invalidate, size, camera } = useThree();
   const rootRef = useRef<THREE.Group>(null);
   const coreLightRef = useRef<THREE.PointLight>(null);
   const sampleRef = useRef(createInterpolatedSceneState());
@@ -164,6 +165,24 @@ function GlbModularCore({ url, viewport, reducedMotion }: GlbModularCoreProps) {
       : reducedMotion
         ? getStaticReducedMotionState(viewport, sampleRef.current)
         : interpolateKeyframes(scrollState.progress, viewport, sampleRef.current);
+
+    if (!scrollState.sandbox.active && !reducedMotion && viewport === 'desktop') {
+      const fovDeg = camera instanceof THREE.PerspectiveCamera ? camera.fov : 38;
+      const heroFraming = computeHeroStageFraming(
+        scrollState.heroStageElement,
+        scrollState.progress,
+        size.width,
+        size.height,
+        sample.cameraZ,
+        fovDeg,
+        true
+      );
+      if (heroFraming.active) {
+        sample.objectOffsetX = THREE.MathUtils.lerp(sample.objectOffsetX, 0, heroFraming.blend);
+        sample.objectOffsetY = THREE.MathUtils.lerp(sample.objectOffsetY, 0, heroFraming.blend);
+        sample.objectScale = heroFraming.objectScale;
+      }
+    }
 
     animateGlbCoreFrame(
       rootRef.current,

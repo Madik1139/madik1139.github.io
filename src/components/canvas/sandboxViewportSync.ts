@@ -22,6 +22,11 @@ export function createSandboxViewportSyncState(): SandboxViewportSyncState {
   };
 }
 
+function smoothstep01(t: number): number {
+  const clamped = Math.max(0, Math.min(1, t));
+  return clamped * clamped * (3 - 2 * clamped);
+}
+
 /**
  * Aligns the PerspectiveCamera optical center with the Chapter 06 inspection stage box
  * via asymmetric frustum viewOffset and smoothly clips the persistent canvas container
@@ -38,24 +43,32 @@ export function syncSandboxViewportFraming(
   dt: number,
   snap: boolean
 ): void {
+  const rect = stageEl ? stageEl.getBoundingClientRect() : null;
+  let effectiveTargetBlend = targetBlend;
+
+  // Prevent sudden downward teleport & bottom-edge clipping while stageEl is still entering from below
+  if (rect && targetBlend > 0 && fullHeight > 0 && rect.height > 0) {
+    const bottomEnteredRatio = Math.max(0, Math.min(1, (fullHeight - rect.top) / rect.height));
+    effectiveTargetBlend = targetBlend * smoothstep01((bottomEnteredRatio - 0.55) / 0.35);
+  }
+
   if (snap) {
-    state.alignBlend = targetBlend;
+    state.alignBlend = effectiveTargetBlend;
   } else {
-    state.alignBlend = THREE.MathUtils.damp(state.alignBlend, targetBlend, 9.5, dt);
-    if (targetBlend === 1 && 1 - state.alignBlend < 0.002) {
+    state.alignBlend = THREE.MathUtils.damp(state.alignBlend, effectiveTargetBlend, 5.5, dt);
+    if (effectiveTargetBlend >= 0.999 && 1 - state.alignBlend < 0.002) {
       state.alignBlend = 1;
-    } else if (targetBlend === 0 && state.alignBlend < 0.002) {
+    } else if (effectiveTargetBlend <= 0.001 && state.alignBlend < 0.002) {
       state.alignBlend = 0;
     }
   }
 
   const blend = state.alignBlend;
-  if (blend <= 0 || !stageEl || fullWidth <= 0 || fullHeight <= 0) {
+  if (blend <= 0 || !rect || fullWidth <= 0 || fullHeight <= 0) {
     clearSandboxViewportFraming(state, camera, canvasWrapper);
     return;
   }
 
-  const rect = stageEl.getBoundingClientRect();
   const boxCenterX = rect.left + rect.width * 0.5;
   const boxCenterY = rect.top + rect.height * 0.5;
 

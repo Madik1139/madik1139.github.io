@@ -3,12 +3,13 @@ export interface SceneKeyframe {
   readonly cameraPos: readonly [number, number, number];
   readonly objectOffsetX: number;
   readonly objectOffsetY: number;
-  readonly explodeFactor: number; // 0.0 -> 1.0
+  readonly explodeFactor: number; // 0.0 -> 1.0 vertical layer separation + shroud clearance
   readonly wireframeBlend: number; // 1.0 (wireframe) -> 0.0 (matte solid)
-  readonly coreEmissive: number; // 0.35 -> 2.0
+  readonly cadDetailBlend: number; // 0.0 (macro wireframe) -> 1.0 (multi-tone detailed CAD)
+  readonly coreEmissive: number; // 0.35 -> 2.2
   readonly baseRotationY: number;
   readonly baseRotationX: number;
-  readonly sceneDim: number; // 1.0 full presence -> 0.55 dimmed during Projects
+  readonly sceneDim: number; // 1.0 full presence -> 0.58 dimmed during Projects
 }
 
 export interface InterpolatedSceneState {
@@ -19,6 +20,7 @@ export interface InterpolatedSceneState {
   objectOffsetY: number;
   explodeFactor: number;
   wireframeBlend: number;
+  cadDetailBlend: number;
   coreEmissive: number;
   baseRotationY: number;
   baseRotationX: number;
@@ -32,91 +34,98 @@ export interface InterpolatedSceneState {
  */
 export const SCENE_KEYFRAMES: readonly SceneKeyframe[] = [
   {
-    // 00 Hero: Wireframe blueprint framed inside right CORE_STAGE reticle on desktop
+    // 00 Overview: Partially separated Macro CAD blueprint framed inside right CORE_STAGE reticle on desktop
     progress: 0.0,
-    cameraPos: [-0.25, 0.3, 6.7],
-    objectOffsetX: 1.75,
+    cameraPos: [-0.2, 0.32, 6.6],
+    objectOffsetX: 1.45,
     objectOffsetY: 0.04,
-    explodeFactor: 0.0,
+    explodeFactor: 0.32,
     wireframeBlend: 1.0,
-    coreEmissive: 0.35,
+    cadDetailBlend: 0.0,
+    coreEmissive: 0.4,
     baseRotationY: 0.38,
     baseRotationX: 0.16,
     sceneDim: 1.0,
   },
   {
-    // 01 About: Shifted left, transitions to matte dark solid
+    // 01 About: Shifted left, progressively expanding Detailed Multi-Tone CAD schematic (still 100% wireframe)
     progress: 0.22,
-    cameraPos: [0.8, 0.2, 4.6],
+    cameraPos: [0.8, 0.22, 5.15],
     objectOffsetX: -1.3,
     objectOffsetY: 0.0,
-    explodeFactor: 0.1,
-    wireframeBlend: 0.0,
-    coreEmissive: 0.6,
+    explodeFactor: 0.62,
+    wireframeBlend: 1.0,
+    cadDetailBlend: 1.0,
+    coreEmissive: 0.65,
     baseRotationY: 0.95,
     baseRotationX: 0.12,
     sceneDim: 1.0,
   },
   {
-    // 02 Skills: Centered, pulled back slightly, shifted down to clear heading at 1440x900
+    // 02 Skills: Centered, pulled back slightly, 100% Matte Dark Solid + peak exploded inspection
     progress: 0.42,
     cameraPos: [0, 0.72, 6.5],
     objectOffsetX: 0.0,
     objectOffsetY: -0.26,
     explodeFactor: 1.0,
     wireframeBlend: 0.0,
+    cadDetailBlend: 1.0,
     coreEmissive: 1.0,
     baseRotationY: 1.75,
     baseRotationX: 0.22,
     sceneDim: 1.0,
   },
   {
-    // 03 Experience: Plates converge, shifted right, orbital progression
+    // 03 Experience: Progressive assembly phase (plates converging halfway) while remaining 100% solid
     progress: 0.62,
-    cameraPos: [-0.9, 0.3, 5.0],
+    cameraPos: [-0.9, 0.3, 5.3],
     objectOffsetX: 1.3,
     objectOffsetY: 0.0,
-    explodeFactor: 0.2,
+    explodeFactor: 0.42,
     wireframeBlend: 0.0,
-    coreEmissive: 1.1,
+    cadDetailBlend: 1.0,
+    coreEmissive: 1.15,
     baseRotationY: 3.1,
     baseRotationX: 0.14,
     sceneDim: 1.0,
   },
   {
-    // 04 Projects: Recessed and subtly dimmed to keep focus on builds
+    // 04 Projects: Fully assembled & locked monolith, recessed and dimmed via canvas opacity
     progress: 0.82,
     cameraPos: [0, -0.2, 7.2],
     objectOffsetX: 0.0,
     objectOffsetY: 0.15,
     explodeFactor: 0.0,
-    wireframeBlend: 0.15,
-    coreEmissive: 0.7,
+    wireframeBlend: 0.0,
+    cadDetailBlend: 1.0,
+    coreEmissive: 0.75,
     baseRotationY: 4.35,
     baseRotationX: 0.08,
     sceneDim: 0.58,
   },
   {
-    // 05 Contact: Centered intact production core elevated cleanly above Contact card
+    // 05 Contact (OPEN SIGNAL): Locked production monolith elevated cleanly above the Contact card
     progress: 0.94,
-    cameraPos: [0, 0.45, 5.2],
+    cameraPos: [0, 0.55, 5.75],
     objectOffsetX: 0.0,
-    objectOffsetY: 0.56,
+    objectOffsetY: 0.62,
     explodeFactor: 0.0,
     wireframeBlend: 0.0,
-    coreEmissive: 2.0,
-    baseRotationY: 5.92,
-    baseRotationX: 0.15,
+    cadDetailBlend: 1.0,
+    coreEmissive: 2.2,
+    baseRotationY: 5.82,
+    baseRotationX: 0.12,
     sceneDim: 1.0,
   },
   {
-    // 06 Sandbox: Centered architectural pose framed inside the Diagnostic Sandbox viewport box
+    // 06 3D Lab: Centered architectural pose framed inside the Diagnostic Sandbox viewport box
     progress: 1.0,
     cameraPos: [2.4, 1.3, 6.3],
     objectOffsetX: 0.0,
     objectOffsetY: 0.0,
     explodeFactor: 0.35,
     wireframeBlend: 0.0,
+    cadDetailBlend: 1.0,
     coreEmissive: 1.45,
     baseRotationY: Math.PI * 2,
     baseRotationX: 0.0,
@@ -133,6 +142,7 @@ export function createInterpolatedSceneState(): InterpolatedSceneState {
     objectOffsetY: 0,
     explodeFactor: 0,
     wireframeBlend: 1,
+    cadDetailBlend: 0,
     coreEmissive: 0.35,
     baseRotationY: 0.38,
     baseRotationX: 0.16,
@@ -160,19 +170,19 @@ export interface SandboxCameraPose {
 export function getSandboxCameraPose(viewport: ViewportTier): SandboxCameraPose {
   if (viewport === 'mobile') {
     return {
-      position: [2.15, 1.2, 6.9],
+      position: [2.3, 1.35, 7.6],
       target: [0, 0, 0],
-      objectScale: 0.62,
-      minDistance: 3.8,
-      maxDistance: 11.5,
+      objectScale: 0.52,
+      minDistance: 4.2,
+      maxDistance: 12.0,
     };
   }
   if (viewport === 'tablet') {
     return {
-      position: [2.3, 1.25, 6.6],
+      position: [2.35, 1.3, 6.9],
       target: [0, 0, 0],
-      objectScale: 0.7,
-      minDistance: 3.6,
+      objectScale: 0.66,
+      minDistance: 3.8,
       maxDistance: 11.5,
     };
   }
@@ -204,6 +214,7 @@ export function getSandboxSceneState(
   out.objectOffsetY = pose.target[1];
   out.explodeFactor = Math.max(0, Math.min(1, explodeFactor));
   out.wireframeBlend = wireframe ? 1.0 : 0.0;
+  out.cadDetailBlend = 1.0;
   out.coreEmissive = 1.45;
   out.baseRotationY = Math.PI * 2;
   out.baseRotationX = 0;
@@ -225,7 +236,8 @@ export function getStaticReducedMotionState(
   out.objectOffsetX = 0;
   out.objectOffsetY = isCompact ? 0.08 : 0;
   out.explodeFactor = 0.08;
-  out.wireframeBlend = 0.22;
+  out.wireframeBlend = 0.0;
+  out.cadDetailBlend = 1.0;
   out.coreEmissive = 1.15;
   out.baseRotationY = 0.58;
   out.baseRotationX = 0.18;
@@ -308,6 +320,7 @@ export function interpolateKeyframes(
   out.objectOffsetY = isMobile ? offsetY + 0.1 : isTablet ? offsetY + 0.08 : offsetY;
   out.explodeFactor = lerp(startFrame.explodeFactor, endFrame.explodeFactor, localT);
   out.wireframeBlend = lerp(startFrame.wireframeBlend, endFrame.wireframeBlend, localT);
+  out.cadDetailBlend = lerp(startFrame.cadDetailBlend, endFrame.cadDetailBlend, localT);
   out.coreEmissive = lerp(startFrame.coreEmissive, endFrame.coreEmissive, localT);
   out.baseRotationY = lerp(startFrame.baseRotationY, endFrame.baseRotationY, localT);
   out.baseRotationX = lerp(startFrame.baseRotationX, endFrame.baseRotationX, localT);
@@ -317,7 +330,10 @@ export function interpolateKeyframes(
     : isTablet
       ? lerp(startFrame.sceneDim, endFrame.sceneDim, localT) * 0.62
       : lerp(startFrame.sceneDim, endFrame.sceneDim, localT);
-  out.objectScale = isMobile ? 0.56 : isTablet ? 0.72 : 1.0;
+  const baseScale = isMobile ? 0.56 : isTablet ? 0.72 : 1.0;
+  const sandboxScale = getSandboxCameraPose(viewport).objectScale;
+  const sandboxApproachT = progress > 0.94 ? smoothstep((progress - 0.94) / 0.06) : 0;
+  out.objectScale = lerp(baseScale, sandboxScale, sandboxApproachT);
   out.projectAccentWeight = computeProjectAccentWeight(progress);
 
   return out;

@@ -13,28 +13,28 @@ Membangun CV web interaktif berbasis *scrollytelling* yang menampilkan perjalana
 
 ### 2. Target Audience & User Journeys
 1. **Recruiter / HR (Fast-Scan Path):** Membutuhkan ringkasan peran, pengalaman terbaru, tautan kontak, dan tombol **Download PDF** yang langsung terlihat tanpa harus menyelesaikan seluruh animasi scroll.
-2. **Engineering Lead / Technical Client (Deep-Dive Path):** Menjelajahi alur 6 babak CV serta ruang inspeksi manual `06 // System Diagnostic Sandbox`, menguji interaksi 3D & foto, membuka studi kasus proyek (*Challenge -> Architecture -> Impact*), serta memeriksa kualitas performa halaman.
+2. **Engineering Lead / Technical Client (Deep-Dive Path):** Menjelajahi alur 7 babak (`00` hingga `06 // 3D Core Inspector`), menguji interaksi 3D & foto, membuka studi kasus proyek (*Challenge -> Architecture -> Impact*), serta memeriksa kualitas performa halaman.
 
 ---
 
 ### 3. Functional Requirements
 
 #### 3.1 Global HUD & Persistent Controls
-- **Top Bar Minimalis (Sticky):** Menampilkan identitas singkat/monogram di kiri, indikator status ketersediaan (misalnya `OPEN FOR COLLABORATION`), dan tombol permanen **Download CV (PDF)** di kanan atas.
-- **Section Jump Rail (Desktop):** Bilah indikator vertikal di tepi kanan layar (`00` hingga `06`) yang menunjukkan posisi bab aktif serta memungkinkan klik untuk *smooth scroll* langsung ke titik progres bab terkait.
-- **Mobile Navigation Drawer / Compact Bar:** Versi ringkas untuk layar di bawah `768px` yang tetap menjaga akses instan ke tombol PDF dan loncat bab.
+- **Top Bar Minimalis (Sticky):** Menampilkan monogram + peran di kiri, indikator status ketersediaan (`OPEN FOR COLLABORATION`, selalu tampil sejak `md+`), tombol permanen **Download CV (PDF)** di kanan atas, serta garis progres scroll tipis (`1px` amber) di tepi bawah.
+- **Section Jump Rail (Desktop):** Bilah indikator vertikal di tepi kanan layar (`00` hingga `06`) sebagai navigasi bab utama desktop yang menunjukkan posisi bab aktif serta memungkinkan klik untuk *smooth scroll* langsung ke titik progres bab terkait.
+- **Mobile Navigation Strip:** Strip bab horizontal ringkas di bawah TopBar khusus layar `< 1024px` yang menjaga akses instan ke tombol PDF dan loncat bab.
 
 #### 3.2 Scrollytelling Flow & Interactive Diagnostic Sandbox (`0%` – `100%`)
 
 | Babak | ID | Rentang Scroll | Perilaku Kanvas 3D (Modular Precision Core) | Konten & Interaksi 2D |
 | :--- | :--- | :--- | :--- | :--- |
-| **00. Prolog** | `hero` | `0% – 15%` | Objek di tengah layar dalam mode *wireframe* dengan aksen redup; miring tipis mengikuti posisi kursor. | Nama, peran utama, satu kalimat proposisi nilai, *scroll cue*, dan grid koordinat latar (*slow parallax*). |
-| **01. Identitas** | `about` | `15% – 32%` | Kamera menggeser objek ke kiri layar; material bertransisi dari *wireframe* ke permukaan *matte dark solid*. | Ringkasan profil di kanan + **Interactive Photo Reveal Lens** (lapisan cetak biru/alter-ego tersingkap oleh kursor menjadi foto asli). |
-| **02. Arsitektur** | `skills` | `32% – 52%` | Kamera kembali ke tengah dan agak menjauh; objek melakukan *exploded view* memisahkan pelat `Layer_Frontend`, `Layer_Logic`, dan `Layer_Infra`. | 3–4 kelompok *tech stack* bergulir di sisi kiri/kanan. Hover/tap pada kategori menyorot (*highlight*) pelat *mesh* 3D yang sesuai. |
-| **03. Rekam Jejak** | `experience` | `52% – 72%` | Pelat merapat kembali dan bergeser ke kanan; kamera mengorbit perlahan mengikuti perpindahan item pengalaman. | *Timeline* vertikal di kiri dengan garis progres dinamis. Item dapat diperluas (*expand/collapse*) untuk melihat detail pencapaian teknis. |
-| **04. Karya Pilihan** | `projects` | `72% – 88%` | Objek mundur dan sedikit meredup agar fokus ke karya; warna aksen cahaya berubah tipis mengikuti proyek aktif. | Daftar 3–4 proyek unggulan (horizontal *pinned scroll* di desktop; vertikal standar di mobile). Klik kartu membuka modal studi kasus. |
-| **05. Epilog** | `contact` | `88% – 94%` | Objek kembali ke tengah dalam wujud utuh dan *Core_Signal* menyala penuh (*live production state*). | CTA kolaborasi, tombol salin email sekali klik (`Copied!` feedback), tautan GitHub/LinkedIn, dan tombol kembali ke atas. |
-| **06. Diagnostic Sandbox** | `sandbox` | `94% – 100%` | Override kamera berbasis scroll dijeda sementara; `OrbitControls` mengambil alih untuk rotasi 360° & zoom terbatas, lalu kembali mulus ke alur scroll saat pengguna menggulir naik ke Bab 05–00. | Bingkai inspeksi 3D transparan + panel kendali SCADA (`EXPLODE FACTOR` 0–100%, toggle `WIREFRAME`/`SOLID`, selector layer `ALL`/`FRONTEND`/`LOGIC`/`INFRA`/`CORE`, `RESET ORIENTATION`, serta toggle `ENABLE 3D TOUCH CONTROL` aman-scroll di mobile). |
+| **00. Overview** | `hero` | `0% – 15%` | Objek terkunci presisi di dalam bingkai transparan `VIEWPORT // CORE_STAGE` (desktop) & jendela pratinjau ringkas (mobile) dalam mode **Macro CAD Wireframe** (`explodeFactor: 0.32`) bersiluet 1:1 dengan wujud solidnya; miring tipis mengikuti posisi kursor. | Nama, peran utama, satu kalimat proposisi nilai, *scroll cue*, dan grid koordinat latar (*slow parallax*). |
+| **01. About** | `about` | `15% – 32%` | Kamera menggeser objek ke kiri layar dan makin terurai progresif (`explodeFactor: 0.62`) dalam mode **Detailed Multi-Tone CAD Schematic** (`wireframeBlend: 1.0`, `cadDetailBlend: 1.0` — rangka shroud cyan `#38BDF8`, detail mesin slate `#94A3B8`, bus bar `Layer_Logic` & kristal amber `#F59E0B`, 0% pelat solid keruh). | Ringkasan profil di kanan + **Interactive Photo Reveal Lens** (lapisan cetak biru/alter-ego tersingkap oleh kursor menjadi foto asli). |
+| **02. Skills** | `skills` | `32% – 52%` | Kamera kembali ke tengah dan agak menjauh; material mengeras mulus menjadi **100% Matte Dark Solid** (`wireframeBlend: 0.0`, `depthWrite: true`) di puncak *exploded view* penuh (`explodeFactor: 1.0`) memisahkan `Layer_Frontend`, `Layer_Logic`, dan `Layer_Infra`. | 3–4 kelompok *tech stack* tersusun asimetris mengapit koridor 3D tengah. Hover untuk pratinjau sorotan, klik/Enter untuk mengunci (*pin*) sorotan pelat 3D. |
+| **03. Experience** | `experience` | `52% – 72%` | Pelat mulai dirakit menyatu (`explodeFactor: 0.42`) tetap 100% solid dan bergeser ke kanan mengikuti perpindahan item pengalaman. | *Timeline* vertikal di kiri dengan garis progres dinamis (expand/collapse pencapaian) + sub-panel ringkas **Education & Certifications**. |
+| **04. Projects** | `projects` | `72% – 88%` | Objek kini **terkunci utuh** (`explodeFactor: 0.0`), mundur dan meredup via CSS opacity kanvas agar fokus ke karya; warna aksen cahaya inti berubah mengikuti proyek aktif. | Daftar proyek unggulan (grid editorial 3 kolom untuk `<= 3` proyek; horizontal *pinned scroll* otomatis di desktop bila `>= 4` proyek; vertikal standar di mobile). Klik kartu membuka modal studi kasus. |
+| **05. Contact** | `contact` | `88% – 94%` | Objek **tetap terkunci utuh** (`explodeFactor: 0.0`) dan diangkat di atas kartu kontak sebagai sistem produksi siap pakai, dengan puncak cahaya *Core_Signal* (`coreEmissive: 2.2`) dan bus bar amber (*live production state*). | CTA kolaborasi, tombol salin email sekali klik (`Copied!` feedback), tautan GitHub/LinkedIn, dan transisi halus ke Bab 06. |
+| **06. 3D Lab** | `sandbox` | `94% – 100%` | Override kamera berbasis scroll dijeda sementara; `OrbitControls` mengambil alih untuk rotasi 360° & zoom terbatas (wheel zoom inline *opt-in* agar bebas *scroll trap*), lalu kembali mulus ke alur scroll saat pengguna menggulir naik ke Bab 05–00. Default **100% Matte Dark Solid** (`explodeFactor: 0.35`), dengan toggle `WIREFRAME` memakai skema CAD multi-tone bersih. | Bingkai inspeksi 3D transparan + panel kendali SCADA (`EXPLODE FACTOR` 0–100%, toggle `WIREFRAME`/`SOLID`, selector layer `ALL`/`FRONTEND`/`LOGIC`/`INFRA`/`CORE`, `RESET`, mode `FULLSCREEN`, toggle `ENABLE 3D TOUCH CONTROL` aman-scroll di mobile, serta satu footer resmi penutup halaman). |
 
 #### 3.3 Interactive Photo Reveal Component (Chapter 01)
 - Menumpuk dua gambar berdimensi piksel identik: **Base Layer** (foto asli berwarna) dan **Mask/Overlay Layer** (versi cetak biru/sketsa *alter-ego*).
@@ -73,7 +73,7 @@ Membangun CV web interaktif berbasis *scrollytelling* yang menampilkan perjalana
 ---
 
 ### 6. Acceptance Criteria
-- [ ] Seluruh 6 babak CV tampil lengkap menggunakan data riil dari `src/data/cvData.ts` tanpa placeholder `[TODO: ...]`.
+- [ ] Seluruh 7 babak (`00–06`) tampil lengkap menggunakan data riil dari `src/data/cvData.ts` tanpa placeholder `[TODO: ...]`.
 - [x] Hanya ada satu elemen `<canvas>` WebGL aktif di DOM selama pengguna menggulir dari `0%` hingga `100%`.
 - [x] Efek kursor foto berfungsi di desktop (`mousemove`) dan memiliki mode sentuh + tombol *toggle* di mobile.
 - [x] Klik pada navigasi *Section Jump Rail* membawa halaman dan state 3D ke babak yang tepat tanpa loncatan visual.

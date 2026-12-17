@@ -6,6 +6,7 @@ import type { ProjectItem } from '../../data/cvData';
 interface ProjectCardProps {
   readonly project: ProjectItem;
   readonly isActive: boolean;
+  readonly isHorizontalTrack?: boolean;
   readonly onActivate: (project: ProjectItem) => void;
   readonly onInspect: (project: ProjectItem) => void;
 }
@@ -13,6 +14,7 @@ interface ProjectCardProps {
 export function ProjectCard({
   project,
   isActive,
+  isHorizontalTrack = false,
   onActivate,
   onInspect,
 }: ProjectCardProps) {
@@ -33,9 +35,11 @@ export function ProjectCard({
     <article
       onMouseEnter={() => onActivate(project)}
       onFocus={() => onActivate(project)}
-      className={`blueprint-card group flex flex-col overflow-hidden rounded-lg transition-colors duration-200 ease-mechanical motion-safe:lg:w-[460px] motion-safe:lg:shrink-0 motion-safe:xl:w-[500px] ${
-        isActive ? 'border-blueprint-active' : 'hover:border-blueprint-active'
-      }`}
+      className={`blueprint-card group flex flex-col overflow-hidden rounded-lg transition-colors duration-200 ease-mechanical ${
+        isHorizontalTrack
+          ? 'motion-safe:lg:w-[460px] motion-safe:lg:shrink-0 motion-safe:xl:w-[500px]'
+          : ''
+      } ${isActive ? 'border-blueprint-active' : 'hover:border-blueprint-active'}`}
     >
       {/* Top accent indicator line */}
       <div
