@@ -22,7 +22,7 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
     <section
       id={chapter.id}
       aria-labelledby="hero-heading"
-      className="relative flex min-h-screen items-center pt-28 pb-16 sm:pt-32 lg:pt-28"
+      className="relative flex min-h-screen items-center pt-32 pb-16 lg:pt-28"
     >
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-10">
         {/* Left: Editorial Prolog */}
@@ -59,7 +59,7 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
             <a
               href="#about"
               onClick={handleInspectProfile}
-              className="inline-flex items-center gap-2 rounded border border-accent-primary bg-accent-primary px-4 py-2.5 font-mono text-xs font-semibold tracking-[0.1em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+              className="inline-flex h-11 items-center gap-2 rounded border border-accent-primary bg-accent-primary px-4 font-mono text-xs font-semibold tracking-[0.1em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:h-10"
             >
               <span>INSPECT PROFILE</span>
               <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -69,7 +69,7 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
               <a
                 href={profile.resumePdf.url}
                 download={profile.resumePdf.fileName}
-                className="inline-flex items-center gap-2 rounded border border-blueprint-border bg-surface/75 px-4 py-2.5 font-mono text-xs font-medium tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                className="inline-flex h-11 items-center gap-2 rounded border border-blueprint-border bg-surface/75 px-4 font-mono text-xs font-medium tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10"
               >
                 <Download className="h-3.5 w-3.5 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />
                 <span>{profile.resumePdf.buttonLabel.toUpperCase()}</span>
@@ -80,7 +80,7 @@ export function HeroSection({ chapter, profile }: HeroSectionProps) {
                 disabled
                 aria-disabled="true"
                 title="Add public/assets/cv-resume.pdf to enable PDF download"
-                className="inline-flex cursor-not-allowed items-center gap-2 rounded border border-blueprint-border bg-surface/60 px-4 py-2.5 font-mono text-xs font-medium tracking-[0.1em] text-ink-secondary opacity-70"
+                className="inline-flex h-11 cursor-not-allowed items-center gap-2 rounded border border-blueprint-border bg-surface/60 px-4 font-mono text-xs font-medium tracking-[0.1em] text-ink-secondary opacity-70 sm:h-10"
               >
                 <Download className="h-3.5 w-3.5 text-ink-secondary" strokeWidth={1.5} aria-hidden="true" />
                 <span>{profile.resumePdf.buttonLabel.toUpperCase()}</span>

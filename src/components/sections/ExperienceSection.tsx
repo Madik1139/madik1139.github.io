@@ -107,30 +107,30 @@ export function ExperienceSection({ chapter, experiences }: ExperienceSectionPro
                       isExpanded ? 'border-blueprint-active' : 'hover:border-blueprint-active/60'
                     }`}
                   >
-                    {/* Subtle background year watermark */}
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-3 right-5 font-mono text-4xl font-bold tracking-tight text-ink-secondary/10 sm:text-5xl"
-                    >
-                      {item.yearLabel}
-                    </span>
+                    <div className="relative flex items-start justify-between gap-4 font-mono text-xs tracking-[0.12em]">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <span className="tabular-nums-strict text-accent-primary">
+                          {item.period}
+                        </span>
+                        <span aria-hidden="true" className="text-blueprint-border">
+                          /
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-ink-secondary">
+                          <MapPin
+                            className="h-3.5 w-3.5 text-accent-secondary"
+                            strokeWidth={1.5}
+                            aria-hidden="true"
+                          />
+                          {item.location}
+                        </span>
+                      </div>
 
-                    <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs tracking-[0.12em]">
-                      <span className="tabular-nums-strict text-accent-primary">{item.period}</span>
-                      <span aria-hidden="true" className="text-blueprint-border">
-                        /
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 text-ink-secondary">
-                        <MapPin
-                          className="h-3.5 w-3.5 text-accent-secondary"
-                          strokeWidth={1.5}
-                          aria-hidden="true"
-                        />
-                        {item.location}
+                      <span className="tabular-nums-strict shrink-0 font-mono text-base font-bold leading-none tracking-[0.08em] text-ink-secondary/80 sm:text-lg">
+                        {item.yearLabel}
                       </span>
                     </div>
 
-                    <div className="relative mt-3 flex items-start justify-between gap-4">
+                    <div className="relative mt-4 flex items-start justify-between gap-4">
                       <div>
                         <h3 className="text-lg font-semibold leading-[1.3] text-ink-primary sm:text-xl">
                           {item.role}
@@ -210,14 +210,7 @@ export function ExperienceSection({ chapter, experiences }: ExperienceSectionPro
         </div>
 
         {/* Right: Spatial Zone for 3D Core (desktop) */}
-        <div className="hidden lg:col-span-4 lg:flex lg:flex-col lg:pt-20">
-          <div className="rounded border border-blueprint-border/60 bg-canvas/45 px-4 py-3 font-mono text-[11px] tracking-[0.14em] text-ink-secondary">
-            <span className="block text-accent-secondary">SECTOR 03 // 3D_OFFSET_RIGHT</span>
-            <span className="mt-1 block text-ink-secondary/75">
-              Core plates converge and orbit smoothly with timeline progression.
-            </span>
-          </div>
-        </div>
+        <div aria-hidden="true" className="hidden lg:col-span-4 lg:block" />
       </div>
     </section>
   );

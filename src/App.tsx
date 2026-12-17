@@ -7,6 +7,7 @@ import {
 import { BlueprintGridBg } from './components/hud/BlueprintGridBg';
 import { SectionJumpRail } from './components/hud/SectionJumpRail';
 import { TopBar } from './components/hud/TopBar';
+import { ViewportFrame } from './components/hud/ViewportFrame';
 import { AboutSection } from './components/sections/AboutSection';
 import { ContactSection } from './components/sections/ContactSection';
 import { ExperienceSection } from './components/sections/ExperienceSection';
@@ -55,6 +56,9 @@ export function App() {
       ) : (
         <StaticBlueprintFallback />
       )}
+
+      {/* L2.5 — Viewport Frame Bezel & Hairline (z-30, clips L1 3D & L2 content cleanly) */}
+      <ViewportFrame />
 
       {/* L3 — Persistent HUD Top Bar & Section Jump Rail */}
       <TopBar profile={cvData.profile} chapters={cvData.chapters} />

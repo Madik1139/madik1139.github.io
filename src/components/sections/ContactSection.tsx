@@ -117,14 +117,14 @@ export function ContactSection({ chapter, contact, lastUpdated }: ContactSection
 
             {/* Primary Email Bar with One-Click Copy */}
             <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-              <div className="flex max-w-full items-center justify-center break-all rounded border border-blueprint-border bg-surface px-4 py-2.5 font-mono text-xs text-ink-primary sm:text-sm">
+              <div className="flex min-h-[44px] max-w-full items-center justify-center break-all rounded border border-blueprint-border bg-surface px-4 font-mono text-xs text-ink-primary sm:h-10 sm:min-h-0 sm:text-sm">
                 {contact.email}
               </div>
 
               <button
                 type="button"
                 onClick={handleCopyEmail}
-                className={`inline-flex items-center justify-center gap-2 rounded border px-4 py-2.5 font-mono text-xs font-semibold tracking-[0.1em] transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${
+                className={`inline-flex h-11 items-center justify-center gap-2 rounded border px-4 font-mono text-xs font-semibold tracking-[0.1em] transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10 ${
                   copied
                     ? 'border-status-live bg-status-live/15 text-status-live'
                     : 'border-blueprint-border bg-surface text-ink-primary hover:border-blueprint-active hover:text-accent-primary'
@@ -144,7 +144,7 @@ export function ContactSection({ chapter, contact, lastUpdated }: ContactSection
 
               <a
                 href={`mailto:${contact.email}`}
-                className="inline-flex items-center justify-center gap-2 rounded border border-accent-primary bg-accent-primary px-4 py-2.5 font-mono text-xs font-semibold tracking-[0.1em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded border border-accent-primary bg-accent-primary px-4 font-mono text-xs font-semibold tracking-[0.1em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10"
               >
                 <Mail className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                 <span>SEND EMAIL</span>
@@ -188,7 +188,7 @@ export function ContactSection({ chapter, contact, lastUpdated }: ContactSection
             <a
               href="#hero"
               onClick={handleBackToTop}
-              className="inline-flex items-center gap-2 rounded border border-blueprint-border bg-surface px-3.5 py-2 font-mono text-xs tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary"
+              className="inline-flex h-11 items-center gap-2 rounded border border-blueprint-border bg-surface px-4 font-mono text-xs tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary sm:h-10"
             >
               <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
               <span>{contact.backToTopLabel.toUpperCase()}</span>

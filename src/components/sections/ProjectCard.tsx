@@ -125,7 +125,7 @@ export function ProjectCard({
           <button
             type="button"
             onClick={handleInspect}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded border border-blueprint-active bg-surface px-3.5 py-2 font-mono text-[11px] font-medium tracking-[0.1em] text-accent-primary transition-colors duration-200 ease-mechanical hover:bg-accent-primary hover:text-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary lg:min-h-0 lg:px-3 lg:py-1.5"
+            className="inline-flex h-11 items-center gap-1.5 rounded border border-blueprint-active bg-surface px-3.5 font-mono text-[11px] font-medium tracking-[0.1em] text-accent-primary transition-colors duration-200 ease-mechanical hover:bg-accent-primary hover:text-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10"
           >
             <span>CASE STUDY</span>
             <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -137,7 +137,7 @@ export function ProjectCard({
                 href={project.liveUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded px-2.5 py-2 font-mono text-[11px] font-medium tracking-[0.08em] text-ink-secondary transition-colors hover:text-ink-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary lg:min-h-0 lg:px-1.5 lg:py-1"
+                className="inline-flex h-11 items-center gap-1.5 rounded px-2.5 font-mono text-[11px] font-medium tracking-[0.08em] text-ink-secondary transition-colors hover:text-ink-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary sm:h-10"
               >
                 <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                 <span>LIVE</span>
@@ -149,7 +149,7 @@ export function ProjectCard({
                 href={project.repoUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded px-2.5 py-2 font-mono text-[11px] font-medium tracking-[0.08em] text-ink-secondary transition-colors hover:text-ink-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary lg:min-h-0 lg:px-1.5 lg:py-1"
+                className="inline-flex h-11 items-center gap-1.5 rounded px-2.5 font-mono text-[11px] font-medium tracking-[0.08em] text-ink-secondary transition-colors hover:text-ink-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary sm:h-10"
               >
                 <FolderGit2 className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                 <span>CODE</span>

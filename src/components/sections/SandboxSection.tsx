@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowUp, Hand, Lock, Move3d, Unlock, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowUp, Hand } from 'lucide-react';
 import type { ChapterMeta, SandboxData, SandboxHighlightLayer } from '../../data/cvData';
 import { getPrefersReducedMotion } from '../../hooks/useReducedMotion';
 import {
@@ -12,15 +13,18 @@ import {
   scrollToTarget,
   setSandboxActive,
   setSandboxExplodeFactor,
+  setSandboxFullscreen,
   setSandboxHighlightedLayer,
   setSandboxTouchControlEnabled,
   setSandboxViewportElement,
   setSandboxWheelZoomEnabled,
   setSandboxWireframe,
+  setScrollLocked,
   subscribeSandboxConfig,
 } from '../../state/scrollStore';
 import { ChapterHeader } from './ChapterHeader';
 import { SandboxControlPanel } from './SandboxControlPanel';
+import { SandboxViewportStage } from './SandboxViewportStage';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -48,18 +52,24 @@ export function SandboxSection({
   lastUpdated,
 }: SandboxSectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
+  const inlineStageRef = useRef<HTMLDivElement | null>(null);
+  const fullscreenStageRef = useRef<HTMLDivElement | null>(null);
+  const enteredNativeFullscreenRef = useRef<boolean>(false);
 
   const [isSandboxActive, setIsSandboxActiveState] = useState<boolean>(
     scrollState.sandbox.active
   );
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(scrollState.sandbox.fullscreen);
+  const [fullscreenControlsVisible, setFullscreenControlsVisible] = useState<boolean>(true);
   const [explodePercent, setExplodePercent] = useState<number>(
     Math.round(DEFAULT_SANDBOX_EXPLODE * 100)
   );
   const [wireframe, setWireframe] = useState<boolean>(false);
   const [highlightedLayer, setHighlightedLayer] = useState<SandboxHighlightLayer>('all');
   const [touchControlEnabled, setTouchControlEnabled] = useState<boolean>(false);
-  const [wheelZoomEnabled, setWheelZoomEnabled] = useState<boolean>(false);
+  const [wheelZoomEnabled, setWheelZoomEnabled] = useState<boolean>(
+    scrollState.sandbox.wheelZoomEnabled
+  );
   const [isTouchFirst, setIsTouchFirst] = useState<boolean>(detectTouchFirstDevice);
 
   useEffect(() => {
@@ -77,24 +87,85 @@ export function SandboxSection({
     };
   }, []);
 
-  // Sync discrete store flags back to local button state (e.g. when leaving sandbox resets touch control)
+  // Sync discrete store flags back to local button state (e.g. when leaving sandbox resets flags)
   useEffect(() => {
     return subscribeSandboxConfig(() => {
       setIsSandboxActiveState(scrollState.sandbox.active);
+      setIsFullscreen(scrollState.sandbox.fullscreen);
       setTouchControlEnabled(scrollState.sandbox.touchControlEnabled);
       setWheelZoomEnabled(scrollState.sandbox.wheelZoomEnabled);
     });
   }, []);
 
-  // Register inspection viewport DOM element for OrbitControls
+  // Register active inspection viewport DOM element for OrbitControls & camera framing
   useEffect(() => {
-    const stageEl = stageRef.current;
-    setSandboxViewportElement(stageEl);
+    const activeStage = isFullscreen ? fullscreenStageRef.current : inlineStageRef.current;
+    setSandboxViewportElement(activeStage);
+  }, [isFullscreen]);
+
+  // Clean up store references on unmount
+  useEffect(() => {
     return () => {
       setSandboxViewportElement(null);
+      setSandboxFullscreen(false);
       setSandboxActive(false);
     };
   }, []);
+
+  // Manage fullscreen scroll lock, Escape key exit, and progressive native Fullscreen API sync
+  useEffect(() => {
+    if (!isFullscreen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    setScrollLocked(true);
+
+    const requestNativeFullscreen = async () => {
+      try {
+        if (
+          typeof document.documentElement.requestFullscreen === 'function' &&
+          !document.fullscreenElement
+        ) {
+          await document.documentElement.requestFullscreen();
+          enteredNativeFullscreenRef.current = true;
+        }
+      } catch {
+        // Fallback cleanly to full-viewport CSS overlay when native fullscreen is unavailable/blocked
+        enteredNativeFullscreenRef.current = false;
+      }
+    };
+
+    void requestNativeFullscreen();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setSandboxFullscreen(false);
+      }
+    };
+
+    const handleFullscreenChange = () => {
+      if (enteredNativeFullscreenRef.current && !document.fullscreenElement) {
+        enteredNativeFullscreenRef.current = false;
+        setSandboxFullscreen(false);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.body.style.overflow = previousOverflow;
+      setScrollLocked(false);
+
+      if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+        void document.exitFullscreen().catch(() => {});
+      }
+      enteredNativeFullscreenRef.current = false;
+    };
+  }, [isFullscreen]);
 
   // Detect entering/leaving Sandbox zone cleanly without conflicting with Chapter 00-05 ScrollTrigger
   useEffect(() => {
@@ -108,7 +179,11 @@ export function SandboxSection({
         end: 'bottom top',
         onEnter: () => setSandboxActive(true),
         onEnterBack: () => setSandboxActive(true),
-        onLeaveBack: () => setSandboxActive(false),
+        onLeaveBack: () => {
+          if (!scrollState.sandbox.fullscreen) {
+            setSandboxActive(false);
+          }
+        },
       });
     }, sectionRef);
 
@@ -117,10 +192,10 @@ export function SandboxSection({
     };
   }, []);
 
-  // Support trackpad pinch / Ctrl+Wheel zoom inside inspection stage even when scroll-safe mode is active
+  // Support trackpad pinch / Ctrl+Wheel zoom inside inline inspection stage when wheel zoom is off
   useEffect(() => {
-    const stageEl = stageRef.current;
-    if (!stageEl) return;
+    const stageEl = inlineStageRef.current;
+    if (!stageEl || isFullscreen) return;
 
     const handleCtrlWheel = (event: WheelEvent) => {
       if (!event.ctrlKey || wheelZoomEnabled) return;
@@ -134,7 +209,7 @@ export function SandboxSection({
     return () => {
       stageEl.removeEventListener('wheel', handleCtrlWheel);
     };
-  }, [wheelZoomEnabled]);
+  }, [wheelZoomEnabled, isFullscreen]);
 
   const ensureSandboxActive = () => {
     if (!scrollState.sandbox.active) {
@@ -174,6 +249,15 @@ export function SandboxSection({
     setSandboxWheelZoomEnabled(next);
   };
 
+  const handleToggleFullscreen = () => {
+    const next = !isFullscreen;
+    if (next) {
+      ensureSandboxActive();
+      setFullscreenControlsVisible(!isTouchFirst);
+    }
+    setSandboxFullscreen(next);
+  };
+
   const handleZoomStep = (delta: number) => {
     ensureSandboxActive();
     requestSandboxZoom(delta);
@@ -189,30 +273,37 @@ export function SandboxSection({
 
   const handleBackToTop = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
+    setSandboxFullscreen(false);
     setSandboxActive(false);
     scrollToTarget('#hero', { immediate: getPrefersReducedMotion(), offset: 0 });
   };
 
   const activeLayerMeta =
     sandbox.layerOptions.find((item) => item.id === highlightedLayer) ?? sandbox.layerOptions[0];
-  const isOrbitInteractive = isSandboxActive && (!isTouchFirst || touchControlEnabled);
-  const shouldPreventLenis = (isTouchFirst && touchControlEnabled) || (!isTouchFirst && wheelZoomEnabled);
+  const activeMeshName = activeLayerMeta?.meshName ?? 'ModularCore_Root';
+  const isOrbitInteractive =
+    isSandboxActive && (!isTouchFirst || touchControlEnabled || isFullscreen);
+  const shouldPreventLenis =
+    isSandboxActive &&
+    (isFullscreen ||
+      (isTouchFirst && touchControlEnabled) ||
+      (!isTouchFirst && wheelZoomEnabled));
 
   return (
     <section
       ref={sectionRef}
       id={chapter.id}
       aria-labelledby="sandbox-heading"
-      className="relative py-16 pb-20 sm:py-20 lg:min-h-[calc(100vh-4rem)] lg:py-16 lg:pb-12"
+      className="relative py-14 pb-16 sm:py-16 lg:min-h-screen lg:pt-24 lg:pb-8"
     >
-      <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-10">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10">
         {/* Compact Blueprint Header Row */}
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div className="w-fit rounded-lg border border-blueprint-border/50 bg-canvas/85 px-4 py-3 backdrop-blur-sm">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+          <div className="w-fit rounded-lg border border-blueprint-border/50 bg-canvas/85 px-4 py-2.5 backdrop-blur-sm">
             <ChapterHeader chapter={chapter} align="left" headingId="sandbox-heading" />
           </div>
 
-          <div className="inline-flex w-fit items-center gap-2 rounded border border-blueprint-border bg-surface/85 px-3 py-1.5 font-mono text-[11px] tracking-[0.12em] text-ink-primary">
+          <div className="inline-flex h-11 w-fit items-center gap-2 rounded border border-blueprint-border bg-surface/85 px-3 font-mono text-[11px] tracking-[0.12em] text-ink-primary sm:h-10">
             <span
               className={`h-2 w-2 rounded-full ${
                 isSandboxActive ? 'bg-status-live' : 'bg-accent-primary'
@@ -227,7 +318,7 @@ export function SandboxSection({
 
         {/* Mobile Touch-Control Opt-In Bar (keeps vertical scrolling safe by default) */}
         {isTouchFirst && (
-          <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-blueprint-border bg-surface/90 px-3.5 py-2.5">
+          <div className="mt-3 flex flex-col items-stretch justify-between gap-2.5 rounded-lg border border-blueprint-border bg-surface/90 px-3.5 py-2.5 sm:flex-row sm:items-center">
             <span className="font-mono text-[10px] tracking-[0.1em] text-ink-secondary">
               {touchControlEnabled ? sandbox.dragHintMobileActive : sandbox.dragHintMobileLocked}
             </span>
@@ -235,7 +326,7 @@ export function SandboxSection({
               type="button"
               aria-pressed={touchControlEnabled}
               onClick={handleToggleTouchControl}
-              className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded border px-3 py-2 font-mono text-[11px] font-semibold tracking-[0.08em] transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${
+              className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded border px-3 font-mono text-[11px] font-semibold tracking-[0.08em] transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10 ${
                 touchControlEnabled
                   ? 'border-accent-primary bg-accent-primary text-canvas'
                   : 'border-accent-secondary bg-canvas text-accent-secondary hover:bg-surface-elevated'
@@ -249,109 +340,21 @@ export function SandboxSection({
           </div>
         )}
 
-        {/* 3D Inspection Viewport Stage (transparent center reveals persistent L1 WebGL canvas) */}
-        <div
-          ref={stageRef}
-          data-lenis-prevent={shouldPreventLenis ? '' : undefined}
-          role="region"
-          aria-label="Interactive 3D ModularCore inspection viewport"
-          className={`relative mt-4 h-[290px] select-none rounded-lg border bg-transparent transition-colors duration-200 sm:h-[360px] lg:h-[390px] ${
-            isOrbitInteractive
-              ? 'cursor-grab border-blueprint-active active:cursor-grabbing'
-              : 'border-blueprint-border'
-          }`}
-          style={{ touchAction: isTouchFirst && !touchControlEnabled ? 'pan-y' : undefined }}
-        >
-          {/* Corner Brackets */}
-          <span className="pointer-events-none absolute top-0 left-0 h-4 w-4 border-t-2 border-l-2 border-accent-primary" />
-          <span className="pointer-events-none absolute top-0 right-0 h-4 w-4 border-t-2 border-r-2 border-accent-primary" />
-          <span className="pointer-events-none absolute bottom-0 left-0 h-4 w-4 border-b-2 border-l-2 border-accent-primary" />
-          <span className="pointer-events-none absolute right-0 bottom-0 h-4 w-4 border-r-2 border-b-2 border-accent-primary" />
-
-          {/* Subtle Reticle Midpoint Ticks */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-1/2 h-2.5 w-px -translate-x-1/2 bg-accent-secondary/50"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 left-1/2 h-2.5 w-px -translate-x-1/2 bg-accent-secondary/50"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-0 h-px w-2.5 -translate-y-1/2 bg-accent-secondary/50"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 right-0 h-px w-2.5 -translate-y-1/2 bg-accent-secondary/50"
-          />
-
-          {/* Top-Left Stage Label */}
-          <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded border border-blueprint-border bg-canvas/80 px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-accent-secondary backdrop-blur-sm">
-            <Move3d className="h-3.5 w-3.5 text-accent-primary" strokeWidth={1.5} />
-            <span className="hidden sm:inline">{sandbox.stageLabel}</span>
-            <span className="sm:hidden">CORE_INSPECTOR</span>
-          </div>
-
-          {/* Top-Right Bounded Zoom Controls (stop propagation so buttons never initiate orbit drag) */}
-          <div
-            className="absolute top-3 right-3 flex items-center gap-1.5"
-            onPointerDown={(event) => event.stopPropagation()}
-          >
-            {!isTouchFirst && (
-              <button
-                type="button"
-                aria-pressed={wheelZoomEnabled}
-                onClick={handleToggleWheelZoom}
-                title="Lock mouse wheel inside viewport for 3D zoom (keeps page scroll safe when off)"
-                className={`inline-flex h-8 items-center gap-1.5 rounded border px-2.5 font-mono text-[10px] tracking-[0.1em] backdrop-blur-sm transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary ${
-                  wheelZoomEnabled
-                    ? 'border-accent-primary bg-accent-primary/20 text-accent-primary'
-                    : 'border-blueprint-border bg-canvas/80 text-ink-secondary hover:border-blueprint-active hover:text-ink-primary'
-                }`}
-              >
-                {wheelZoomEnabled ? (
-                  <Lock className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
-                ) : (
-                  <Unlock className="h-3 w-3" strokeWidth={1.5} aria-hidden="true" />
-                )}
-                <span>{wheelZoomEnabled ? 'WHEEL ZOOM: ON' : 'WHEEL ZOOM: OFF'}</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => handleZoomStep(0.65)}
-              aria-label="Zoom out 3D core"
-              className="inline-flex h-8 w-8 items-center justify-center rounded border border-blueprint-border bg-canvas/80 text-ink-secondary backdrop-blur-sm transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
-            >
-              <ZoomOut className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleZoomStep(-0.65)}
-              aria-label="Zoom in 3D core"
-              className="inline-flex h-8 w-8 items-center justify-center rounded border border-blueprint-border bg-canvas/80 text-ink-secondary backdrop-blur-sm transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
-            >
-              <ZoomIn className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-            </button>
-          </div>
-
-          {/* Bottom Telemetry Strip inside Stage Frame */}
-          <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-[0.12em]">
-            <span className="rounded border border-blueprint-border/80 bg-canvas/80 px-2.5 py-1 text-ink-secondary backdrop-blur-sm">
-              {isTouchFirst
-                ? touchControlEnabled
-                  ? '3D TOUCH ORBIT ACTIVE'
-                  : 'SCROLL SAFE VIEWPORT'
-                : sandbox.dragHintDesktop}
-            </span>
-            <span className="rounded border border-blueprint-border/80 bg-canvas/80 px-2.5 py-1 text-accent-primary backdrop-blur-sm">
-              TARGET // {activeLayerMeta?.meshName ?? 'ModularCore_Root'}
-            </span>
-          </div>
-        </div>
+        {/* Inline 3D Inspection Viewport Stage */}
+        <SandboxViewportStage
+          stageRef={inlineStageRef}
+          sandbox={sandbox}
+          activeMeshName={activeMeshName}
+          isFullscreen={false}
+          isTouchFirst={isTouchFirst}
+          touchControlEnabled={touchControlEnabled}
+          wheelZoomEnabled={wheelZoomEnabled}
+          isOrbitInteractive={isOrbitInteractive}
+          shouldPreventLenis={shouldPreventLenis}
+          onToggleWheelZoom={handleToggleWheelZoom}
+          onZoomStep={handleZoomStep}
+          onToggleFullscreen={handleToggleFullscreen}
+        />
 
         {/* SCADA Diagnostic Control Console */}
         <SandboxControlPanel
@@ -367,20 +370,66 @@ export function SandboxSection({
         />
 
         {/* Closing System Footer */}
-        <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-blueprint-border/70 pt-5 sm:flex-row">
+        <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-blueprint-border/70 pt-4 sm:flex-row">
           <p className="tabular-nums-strict font-mono text-[11px] tracking-[0.14em] text-ink-secondary">
             SYS // DIAGNOSTIC_SANDBOX_06 — REV {lastUpdated}
           </p>
           <a
             href="#hero"
             onClick={handleBackToTop}
-            className="inline-flex items-center gap-2 rounded border border-blueprint-border bg-surface/90 px-3.5 py-2 font-mono text-xs tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary"
+            className="inline-flex h-11 items-center gap-2 rounded border border-blueprint-border bg-surface/90 px-4 font-mono text-xs tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary sm:h-10"
           >
             <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
             <span>RETURN TO CHAPTER 00</span>
           </a>
         </div>
       </div>
+
+      {/* Fullscreen Sandbox Overlay Portal (sits above elevated L0 Blueprint Grid z-45 & L1 Canvas z-50) */}
+      {isFullscreen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Fullscreen 3D ModularCore Diagnostic Sandbox"
+            className="fixed inset-0 z-[60] flex flex-col p-3 sm:p-4"
+          >
+            <SandboxViewportStage
+              stageRef={fullscreenStageRef}
+              sandbox={sandbox}
+              activeMeshName={activeMeshName}
+              isFullscreen
+              isTouchFirst={isTouchFirst}
+              touchControlEnabled={touchControlEnabled}
+              wheelZoomEnabled
+              isOrbitInteractive
+              shouldPreventLenis
+              controlsVisible={fullscreenControlsVisible}
+              onToggleControls={() => setFullscreenControlsVisible((prev) => !prev)}
+              onToggleWheelZoom={handleToggleWheelZoom}
+              onZoomStep={handleZoomStep}
+              onToggleFullscreen={handleToggleFullscreen}
+            />
+
+            {fullscreenControlsVisible && (
+              <div className="mx-auto w-full max-w-6xl shrink-0">
+                <SandboxControlPanel
+                  sandbox={sandbox}
+                  explodePercent={explodePercent}
+                  wireframe={wireframe}
+                  highlightedLayer={highlightedLayer}
+                  reducedMotion={reducedMotion}
+                  onExplodeChange={handleExplodeChange}
+                  onWireframeChange={handleWireframeChange}
+                  onHighlightChange={handleHighlightChange}
+                  onReset={handleReset}
+                />
+              </div>
+            )}
+          </div>,
+          document.body
+        )}
     </section>
   );
 }

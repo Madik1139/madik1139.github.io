@@ -34,6 +34,39 @@
     scroll-behavior: smooth;
   }
 
+  @supports not selector(::-webkit-scrollbar) {
+    html {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.3) var(--bg-canvas);
+    }
+  }
+
+  html::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  html::-webkit-scrollbar-track {
+    background-color: var(--bg-canvas);
+  }
+
+  html::-webkit-scrollbar-thumb {
+    background-color: rgba(148, 163, 184, 0.28);
+    border-radius: 3px;
+  }
+
+  html::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(245, 158, 11, 0.8);
+  }
+
+  html::-webkit-scrollbar-thumb:active {
+    background-color: var(--accent-primary);
+  }
+
+  html::-webkit-scrollbar-corner {
+    background-color: var(--bg-canvas);
+  }
+
   html.lenis,
   html.lenis body {
     height: auto;
@@ -58,7 +91,7 @@
   }
 
   section[id] {
-    scroll-margin-top: 7rem;
+    scroll-margin-top: 7.5rem;
   }
 
   @media (min-width: 1024px) {

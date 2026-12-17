@@ -2,6 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import {
+  isScrollLocked,
+  scrollState,
+  subscribeSandboxConfig,
+  subscribeScrollLock,
+} from '../../state/scrollStore';
 import { CameraRig } from './CameraRig';
 import { ModularCore } from './ModularCore';
 import type { ViewportTier } from './sceneKeyframes';
@@ -59,7 +65,24 @@ export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasPro
   const isCompactViewport = viewport !== 'desktop';
 
   const [contextLost, setContextLost] = useState(false);
+  const [scrollLocked, setScrollLockedState] = useState<boolean>(() => isScrollLocked());
+  const [sandboxFullscreen, setSandboxFullscreen] = useState<boolean>(
+    () => scrollState.sandbox.fullscreen
+  );
+  const canvasWrapperRef = useRef<HTMLDivElement | null>(null);
   const canvasElRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    setScrollLockedState(isScrollLocked());
+    return subscribeScrollLock(setScrollLockedState);
+  }, []);
+
+  useEffect(() => {
+    setSandboxFullscreen(scrollState.sandbox.fullscreen);
+    return subscribeSandboxConfig(() => {
+      setSandboxFullscreen(scrollState.sandbox.fullscreen);
+    });
+  }, []);
 
   const handleContextLost = useCallback((event: Event) => {
     event.preventDefault();
@@ -89,11 +112,12 @@ export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasPro
 
   return (
     <div
+      ref={canvasWrapperRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-10"
+      className={`pointer-events-none fixed inset-0 ${sandboxFullscreen ? 'z-50' : 'z-10'}`}
     >
         <Canvas
-          frameloop={reducedMotion ? 'demand' : 'always'}
+          frameloop={reducedMotion || (scrollLocked && !sandboxFullscreen) ? 'demand' : 'always'}
           dpr={isCompactViewport ? [1, 1.5] : [1, 2]}
           shadows={false}
           camera={{ fov: 38, near: 0.1, far: 50, position: [0, 0.4, 5.2] }}
@@ -148,7 +172,11 @@ export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasPro
             />
           </Environment>
 
-          <CameraRig viewport={viewport} reducedMotion={reducedMotion} />
+          <CameraRig
+            viewport={viewport}
+            reducedMotion={reducedMotion}
+            canvasWrapperRef={canvasWrapperRef}
+          />
           <ModularCore viewport={viewport} reducedMotion={reducedMotion} />
         </Canvas>
       </div>

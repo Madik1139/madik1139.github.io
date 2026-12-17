@@ -61,7 +61,7 @@ export function TopBar({ profile, chapters }: TopBarProps) {
           onClick={(event) => handleAnchorClick(event, 'hero')}
           className="group inline-flex shrink-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
         >
-          <span className="flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded border border-blueprint-active bg-surface px-2.5 font-mono text-xs font-semibold tracking-[0.12em] text-accent-primary transition-colors duration-200 ease-mechanical group-hover:bg-surface-elevated">
+          <span className="flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded border border-blueprint-active bg-surface px-3 font-mono text-xs font-semibold tracking-[0.12em] text-accent-primary transition-colors duration-200 ease-mechanical group-hover:bg-surface-elevated">
             {profile.monogram}
           </span>
           <span className="hidden truncate font-mono text-xs tracking-[0.12em] text-ink-secondary sm:inline lg:hidden">
@@ -97,7 +97,7 @@ export function TopBar({ profile, chapters }: TopBarProps) {
 
         {/* Right: Availability indicator + Download PDF CTA */}
         <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-          <div className="hidden items-center gap-2 whitespace-nowrap rounded border border-blueprint-border bg-surface/70 px-2.5 py-1 md:inline-flex lg:hidden xl:inline-flex">
+          <div className="hidden h-10 items-center gap-2 whitespace-nowrap rounded border border-blueprint-border bg-surface/70 px-3 md:inline-flex lg:hidden xl:inline-flex">
             <span className={`h-2 w-2 rounded-full ${dotClass}`} aria-hidden="true" />
             <span className="font-mono text-[11px] font-medium tracking-[0.1em] text-ink-primary">
               {profile.availability.label}
@@ -108,7 +108,7 @@ export function TopBar({ profile, chapters }: TopBarProps) {
             <a
               href={profile.resumePdf.url}
               download={profile.resumePdf.fileName}
-              className="inline-flex items-center gap-2 rounded border border-accent-primary bg-accent-primary px-3 py-1.5 font-mono text-xs font-semibold tracking-[0.08em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:px-3.5"
+              className="inline-flex h-10 items-center gap-2 rounded border border-accent-primary bg-accent-primary px-3.5 font-mono text-xs font-semibold tracking-[0.08em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
             >
               <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
               <span>{profile.resumePdf.buttonLabel}</span>
@@ -119,7 +119,7 @@ export function TopBar({ profile, chapters }: TopBarProps) {
               disabled
               aria-disabled="true"
               title="Add public/assets/cv-resume.pdf to enable PDF download"
-              className="inline-flex cursor-not-allowed items-center gap-2 rounded border border-blueprint-border bg-surface/80 px-3 py-1.5 font-mono text-xs font-semibold tracking-[0.08em] text-ink-secondary opacity-70 sm:px-3.5"
+              className="inline-flex h-10 cursor-not-allowed items-center gap-2 rounded border border-blueprint-border bg-surface/80 px-3.5 font-mono text-xs font-semibold tracking-[0.08em] text-ink-secondary opacity-70"
             >
               <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
               <span>{profile.resumePdf.buttonLabel}</span>

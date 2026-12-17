@@ -110,11 +110,11 @@ export const SCENE_KEYFRAMES: readonly SceneKeyframe[] = [
     sceneDim: 1.0,
   },
   {
-    // 06 Sandbox: Centered architectural pose framed cleanly inside the Diagnostic Sandbox viewport
+    // 06 Sandbox: Centered architectural pose framed inside the Diagnostic Sandbox viewport box
     progress: 1.0,
-    cameraPos: [2.45, 1.35, 6.45],
+    cameraPos: [2.4, 1.3, 6.3],
     objectOffsetX: 0.0,
-    objectOffsetY: 0.12,
+    objectOffsetY: 0.0,
     explodeFactor: 0.35,
     wireframeBlend: 0.0,
     coreEmissive: 1.45,
@@ -160,28 +160,28 @@ export interface SandboxCameraPose {
 export function getSandboxCameraPose(viewport: ViewportTier): SandboxCameraPose {
   if (viewport === 'mobile') {
     return {
-      position: [2.15, 1.2, 6.8],
-      target: [0, 0.18, 0],
-      objectScale: 0.58,
-      minDistance: 4.0,
-      maxDistance: 11.2,
+      position: [2.15, 1.2, 6.9],
+      target: [0, 0, 0],
+      objectScale: 0.62,
+      minDistance: 3.8,
+      maxDistance: 11.5,
     };
   }
   if (viewport === 'tablet') {
     return {
       position: [2.3, 1.25, 6.6],
-      target: [0, 0.14, 0],
-      objectScale: 0.66,
-      minDistance: 3.9,
-      maxDistance: 11.0,
+      target: [0, 0, 0],
+      objectScale: 0.7,
+      minDistance: 3.6,
+      maxDistance: 11.5,
     };
   }
   return {
-    position: [2.45, 1.35, 6.45],
-    target: [0, 0.12, 0],
-    objectScale: 0.72,
-    minDistance: 3.8,
-    maxDistance: 11.0,
+    position: [2.4, 1.3, 6.3],
+    target: [0, 0, 0],
+    objectScale: 0.78,
+    minDistance: 3.4,
+    maxDistance: 11.5,
   };
 }
 

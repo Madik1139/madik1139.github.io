@@ -474,15 +474,15 @@ export const cvData: CVData = {
 
   sandbox: {
     stageLabel: 'DIAGNOSTIC_VIEWPORT // MODULAR_CORE_V1',
-    dragHintDesktop: 'DRAG TO ORBIT 360° • +/- OR SCROLL-LOCK TO ZOOM',
+    dragHintDesktop: 'L-DRAG ORBIT • R-DRAG PAN • WHEEL / +/- ZOOM',
     dragHintMobileLocked: 'SCROLL SAFE MODE • TAP BELOW FOR 3D TOUCH ORBIT',
-    dragHintMobileActive: '1-FINGER ORBIT • 2-FINGER PINCH ZOOM',
+    dragHintMobileActive: '1-FINGER ORBIT • 2-FINGER PAN & ZOOM',
     enableTouchLabel: 'ENABLE 3D TOUCH CONTROL',
     disableTouchLabel: 'DISABLE 3D TOUCH CONTROL',
     explodeLabel: 'EXPLODE FACTOR',
     modeLabel: 'SHELL MODE',
     layerLabel: 'LAYER HIGHLIGHT',
-    resetLabel: 'RESET ORIENTATION',
+    resetLabel: 'RESET',
     reducedMotionNote: 'REDUCED MOTION ACTIVE — STATIC ON-DEMAND RENDERING',
     layerOptions: [
       { id: 'all', label: 'ALL', meshName: 'ModularCore_Root' },

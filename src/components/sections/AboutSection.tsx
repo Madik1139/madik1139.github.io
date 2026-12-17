@@ -17,15 +17,8 @@ export function AboutSection({ chapter, profile }: AboutSectionProps) {
       className="relative py-24 sm:py-32"
     >
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-10">
-        {/* Left: Spatial Zone for 3D Core (desktop) + Technical Calibration Note */}
-        <div className="hidden lg:col-span-4 lg:flex lg:flex-col lg:gap-4 lg:pt-14">
-          <div className="rounded border border-blueprint-border/60 bg-canvas/45 px-4 py-3 font-mono text-[11px] tracking-[0.14em] text-ink-secondary">
-            <span className="block text-accent-secondary">SECTOR 01 // 3D_OFFSET_LEFT</span>
-            <span className="mt-1 block text-ink-secondary/75">
-              Shell_Outer transitions from wireframe to matte solid surface.
-            </span>
-          </div>
-        </div>
+        {/* Left: Spatial Zone for 3D Core (desktop) */}
+        <div aria-hidden="true" className="hidden lg:col-span-4 lg:block" />
 
         {/* Right: Asymmetric Editorial Profile + Interactive 4:5 Photo Reveal Lens */}
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12 lg:col-span-8">

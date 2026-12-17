@@ -76,14 +76,20 @@ function computeNormalizedProgress(
 
 function resolveActiveChapter(
   currentScrollY: number,
+  maxScrollY: number,
   viewportHeight: number,
   anchors: readonly ChapterAnchor[]
 ): number {
-  const probeY = currentScrollY + viewportHeight * 0.35;
+  if (maxScrollY > 0 && currentScrollY >= maxScrollY - 12 && anchors.length > 0) {
+    return anchors[anchors.length - 1]?.index ?? 0;
+  }
+
+  const probeY = viewportHeight * 0.42;
   let active = 0;
 
   for (const anchor of anchors) {
-    if (probeY >= anchor.scrollY) {
+    const top = resolveFlowElement(anchor.element).getBoundingClientRect().top;
+    if (top <= probeY) {
       active = anchor.index;
     }
   }
@@ -247,7 +253,7 @@ export function useSmoothScroll(
       const maxScrollY = ScrollTrigger.maxScroll(window);
       const currentY = window.scrollY;
       scrollState.progress = computeNormalizedProgress(currentY, maxScrollY, progressStops);
-      setActiveChapter(resolveActiveChapter(currentY, window.innerHeight, anchors));
+      setActiveChapter(resolveActiveChapter(currentY, maxScrollY, window.innerHeight, anchors));
     };
 
     const handleGlobalRefresh = () => {

@@ -100,7 +100,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
           onClose();
         }
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/85 p-4 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/90 p-4 sm:p-6"
     >
       <div
         ref={dialogRef}
@@ -108,6 +108,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
         aria-modal="true"
         aria-labelledby="project-modal-title"
         aria-describedby="project-modal-summary"
+        data-lenis-prevent
         className="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-blueprint-active bg-surface shadow-2xl"
       >
         {/* Top Accent Line */}
@@ -118,7 +119,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
         />
 
         {/* Modal Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-blueprint-border bg-canvas/75 px-5 py-4 sm:px-7 sm:py-5">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-blueprint-border bg-canvas/75 px-5 py-4 sm:px-7 sm:py-5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tracking-[0.14em]">
               <span className="text-accent-primary">{project.code}</span>
@@ -140,14 +141,18 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close case study modal"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded border border-blueprint-border bg-surface text-ink-secondary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded border border-blueprint-border bg-surface text-ink-secondary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
           >
             <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
 
         {/* Scrollable Case Study Content */}
-        <div className="overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
+        <div
+          data-lenis-prevent
+          onWheel={(event) => event.stopPropagation()}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6"
+        >
           {/* 16:10 Preview */}
           <div className="relative aspect-[16/10] w-full overflow-hidden rounded border border-blueprint-border bg-canvas">
             {!thumbnailMissing ? (
@@ -220,14 +225,14 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
         </div>
 
         {/* Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-blueprint-border bg-canvas/75 px-5 py-4 sm:px-7">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-blueprint-border bg-canvas/75 px-5 py-4 sm:px-7">
           <div className="flex flex-wrap items-center gap-3">
             {project.liveUrl ? (
               <a
                 href={project.liveUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded border border-accent-primary bg-accent-primary px-3.5 py-2 font-mono text-xs font-semibold tracking-[0.08em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                className="inline-flex h-11 items-center gap-2 rounded border border-accent-primary bg-accent-primary px-4 font-mono text-xs font-semibold tracking-[0.08em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10"
               >
                 <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                 <span>LIVE DEMO</span>
@@ -239,7 +244,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                 href={project.repoUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded border border-blueprint-border bg-surface px-3.5 py-2 font-mono text-xs font-medium tracking-[0.08em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                className="inline-flex h-11 items-center gap-2 rounded border border-blueprint-border bg-surface px-4 font-mono text-xs font-medium tracking-[0.08em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10"
               >
                 <FolderGit2 className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                 <span>SOURCE CODE</span>

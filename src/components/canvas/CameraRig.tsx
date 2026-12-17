@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -7,6 +7,12 @@ import {
   subscribeSandboxConfig,
   subscribeSandboxInvalidate,
 } from '../../state/scrollStore';
+import {
+  clampSandboxPanTarget,
+  clearSandboxViewportFraming,
+  createSandboxViewportSyncState,
+  syncSandboxViewportFraming,
+} from './sandboxViewportSync';
 import {
   createInterpolatedSceneState,
   getSandboxCameraPose,
@@ -18,6 +24,7 @@ import {
 interface CameraRigProps {
   readonly viewport: ViewportTier;
   readonly reducedMotion: boolean;
+  readonly canvasWrapperRef: RefObject<HTMLDivElement | null>;
 }
 
 type OrbitControlsHandle = ComponentRef<typeof OrbitControls>;
@@ -25,6 +32,7 @@ type SandboxCameraPhase = 'idle' | 'entering' | 'resetting' | 'manual';
 
 interface SandboxRigConfig {
   readonly active: boolean;
+  readonly fullscreen: boolean;
   readonly touchControlEnabled: boolean;
   readonly wheelZoomEnabled: boolean;
   readonly viewportElement: HTMLElement | null;
@@ -33,6 +41,7 @@ interface SandboxRigConfig {
 function readSandboxRigConfig(): SandboxRigConfig {
   return {
     active: scrollState.sandbox.active,
+    fullscreen: scrollState.sandbox.fullscreen,
     touchControlEnabled: scrollState.sandbox.touchControlEnabled,
     wheelZoomEnabled: scrollState.sandbox.wheelZoomEnabled,
     viewportElement: scrollState.sandbox.viewportElement,
@@ -46,14 +55,24 @@ function detectCoarsePointer(): boolean {
   return window.matchMedia('(pointer: coarse)').matches;
 }
 
-export function CameraRig({ viewport, reducedMotion }: CameraRigProps) {
-  const { camera, invalidate } = useThree();
+const ORBIT_MOUSE_BUTTONS = {
+  LEFT: THREE.MOUSE.ROTATE,
+  MIDDLE: THREE.MOUSE.DOLLY,
+  RIGHT: THREE.MOUSE.PAN,
+} as const;
+
+export function CameraRig({ viewport, reducedMotion, canvasWrapperRef }: CameraRigProps) {
+  const { camera, size, invalidate } = useThree();
   const sampleRef = useRef(createInterpolatedSceneState());
   const lookTargetRef = useRef(new THREE.Vector3(0, 0, 0));
   const controlsRef = useRef<OrbitControlsHandle | null>(null);
   const offsetVecRef = useRef(new THREE.Vector3());
   const desiredPosRef = useRef(new THREE.Vector3());
   const desiredTargetRef = useRef(new THREE.Vector3());
+  const panDeltaRef = useRef(new THREE.Vector3());
+  const clampedTargetRef = useRef(new THREE.Vector3());
+  const panCorrectionRef = useRef(new THREE.Vector3());
+  const viewportSyncRef = useRef(createSandboxViewportSyncState());
 
   const wasSandboxActiveRef = useRef(false);
   const sandboxPhaseRef = useRef<SandboxCameraPhase>('idle');
@@ -90,7 +109,7 @@ export function CameraRig({ viewport, reducedMotion }: CameraRigProps) {
   const shouldConnectOrbit =
     sandboxConfig.active &&
     sandboxConfig.viewportElement !== null &&
-    (!isTouchFirst || sandboxConfig.touchControlEnabled);
+    (!isTouchFirst || sandboxConfig.touchControlEnabled || sandboxConfig.fullscreen);
 
   const pose = getSandboxCameraPose(viewport);
 
@@ -111,13 +130,67 @@ export function CameraRig({ viewport, reducedMotion }: CameraRigProps) {
     };
   }, [shouldConnectOrbit, sandboxConfig.viewportElement]);
 
-  // Keep static reduced-motion camera aligned when not in sandbox
+  // Clear camera viewOffset and canvas clip-path on unmount
+  useEffect(() => {
+    const syncState = viewportSyncRef.current;
+    return () => {
+      clearSandboxViewportFraming(syncState, camera, canvasWrapperRef.current);
+    };
+  }, [camera, canvasWrapperRef]);
+
+  // Keep reduced-motion on-demand frame aligned to the sandbox box when scrolling or resizing
+  useEffect(() => {
+    if (!reducedMotion || !sandboxConfig.active) return;
+
+    let rafId: number | null = null;
+    const scheduleSync = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        syncSandboxViewportFraming(
+          viewportSyncRef.current,
+          camera,
+          canvasWrapperRef.current,
+          scrollState.sandbox.viewportElement,
+          size.width,
+          size.height,
+          1,
+          0.016,
+          true
+        );
+        invalidate();
+      });
+    };
+
+    window.addEventListener('scroll', scheduleSync, { passive: true });
+    window.addEventListener('resize', scheduleSync, { passive: true });
+    return () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+      window.removeEventListener('scroll', scheduleSync);
+      window.removeEventListener('resize', scheduleSync);
+    };
+  }, [reducedMotion, sandboxConfig.active, camera, canvasWrapperRef, size.width, size.height, invalidate]);
+
+  // Keep static reduced-motion camera aligned when entering/leaving sandbox
   useEffect(() => {
     if (!reducedMotion) return;
 
     if (scrollState.sandbox.active) {
       camera.position.set(pose.position[0], pose.position[1], pose.position[2]);
       lookTargetRef.current.set(pose.target[0], pose.target[1], pose.target[2]);
+      syncSandboxViewportFraming(
+        viewportSyncRef.current,
+        camera,
+        canvasWrapperRef.current,
+        scrollState.sandbox.viewportElement,
+        size.width,
+        size.height,
+        1,
+        0.016,
+        true
+      );
       if (controlsRef.current) {
         controlsRef.current.target.copy(lookTargetRef.current);
         controlsRef.current.update();
@@ -128,20 +201,73 @@ export function CameraRig({ viewport, reducedMotion }: CameraRigProps) {
       return;
     }
 
+    clearSandboxViewportFraming(viewportSyncRef.current, camera, canvasWrapperRef.current);
     const sample = getStaticReducedMotionState(viewport, sampleRef.current);
     camera.position.set(sample.cameraX, sample.cameraY, sample.cameraZ);
     lookTargetRef.current.set(0, sample.objectOffsetY * 0.35, 0);
     camera.lookAt(lookTargetRef.current);
     invalidate();
-  }, [camera, viewport, reducedMotion, sandboxConfig.active, pose.position, pose.target, invalidate]);
+  }, [
+    camera,
+    canvasWrapperRef,
+    viewport,
+    reducedMotion,
+    sandboxConfig.active,
+    sandboxConfig.viewportElement,
+    pose.position,
+    pose.target,
+    size.width,
+    size.height,
+    invalidate,
+  ]);
 
   const handleOrbitStart = useCallback(() => {
     sandboxPhaseRef.current = 'manual';
   }, []);
 
+  const handleOrbitChange = useCallback(() => {
+    if (sandboxPhaseRef.current !== 'manual') return;
+    const controls = controlsRef.current;
+    if (!controls) return;
+
+    const currentPose = getSandboxCameraPose(viewport);
+    desiredTargetRef.current.set(
+      currentPose.target[0],
+      currentPose.target[1],
+      currentPose.target[2]
+    );
+    const maxPanRadius = viewport === 'mobile' ? 1.8 : 2.4;
+    const wasClamped = clampSandboxPanTarget(
+      camera,
+      controls.target,
+      desiredTargetRef.current,
+      maxPanRadius,
+      panDeltaRef.current,
+      clampedTargetRef.current,
+      panCorrectionRef.current
+    );
+    lookTargetRef.current.copy(controls.target);
+    if (wasClamped && reducedMotion) {
+      invalidate();
+    }
+  }, [camera, viewport, reducedMotion, invalidate]);
+
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const sandbox = scrollState.sandbox;
+
+    // Continuously align camera optical center & clip-path with the Chapter 06 viewport box
+    syncSandboxViewportFraming(
+      viewportSyncRef.current,
+      camera,
+      canvasWrapperRef.current,
+      sandbox.viewportElement,
+      size.width,
+      size.height,
+      sandbox.active ? 1 : 0,
+      dt,
+      reducedMotion
+    );
 
     // 1. Sandbox Mode — pause scroll-driven camera override and yield control to OrbitControls
     if (sandbox.active) {
@@ -260,8 +386,22 @@ export function CameraRig({ viewport, reducedMotion }: CameraRigProps) {
         return;
       }
 
-      // Manual orbit phase: OrbitControls owns camera transforms completely
+      // Manual orbit & right-click pan phase: OrbitControls owns camera transforms with bounded pan radius
       if (controlsRef.current) {
+        const maxPanRadius = viewport === 'mobile' ? 1.8 : 2.4;
+        if (
+          clampSandboxPanTarget(
+            camera,
+            controlsRef.current.target,
+            desiredTargetRef.current,
+            maxPanRadius,
+            panDeltaRef.current,
+            clampedTargetRef.current,
+            panCorrectionRef.current
+          )
+        ) {
+          controlsRef.current.update();
+        }
         lookTargetRef.current.copy(controlsRef.current.target);
       } else {
         camera.lookAt(lookTargetRef.current);
@@ -318,20 +458,25 @@ export function CameraRig({ viewport, reducedMotion }: CameraRigProps) {
 
   return (
     <OrbitControls
+      key={sandboxConfig.fullscreen ? 'sandbox-fullscreen' : 'sandbox-inline'}
       ref={controlsRef}
       domElement={sandboxConfig.viewportElement}
       enableRotate
-      enablePan={false}
-      enableZoom={isTouchFirst ? true : sandboxConfig.wheelZoomEnabled}
+      enablePan
+      screenSpacePanning
+      enableZoom={isTouchFirst || sandboxConfig.fullscreen ? true : sandboxConfig.wheelZoomEnabled}
       enableDamping={!reducedMotion}
       dampingFactor={0.075}
       rotateSpeed={0.82}
+      panSpeed={0.7}
       zoomSpeed={0.85}
+      mouseButtons={ORBIT_MOUSE_BUTTONS}
       minDistance={pose.minDistance}
       maxDistance={pose.maxDistance}
       minPolarAngle={0.2}
       maxPolarAngle={Math.PI - 0.2}
       onStart={handleOrbitStart}
+      onChange={handleOrbitChange}
     />
   );
 }
