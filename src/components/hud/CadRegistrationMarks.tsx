@@ -32,7 +32,7 @@ export function CadRegistrationMarks({
     tone === 'primary' ? 'bg-accent-primary/85' : 'bg-accent-primary/55';
 
   return (
-    <div aria-hidden="true" className="pointer-events-none">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
       {positions.map((posClass) => (
         <span
           key={posClass}

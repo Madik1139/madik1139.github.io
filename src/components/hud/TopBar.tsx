@@ -41,9 +41,11 @@ export function TopBar({
   const dotClass = AVAILABILITY_DOT_COLOR[profile.availability.state];
   const hasResumePdf = hasPublicAsset(profile.resumePdf.url);
   const [activeIndex, setActiveIndex] = useState<number>(scrollState.activeChapter);
+  const [mobileNavCollapsed, setMobileNavCollapsed] = useState<boolean>(false);
   const mobileNavRef = useRef<HTMLElement | null>(null);
   const mobileLinkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const lastScrollYRef = useRef<number>(0);
 
   useEffect(() => {
     setActiveIndex(scrollState.activeChapter);
@@ -58,10 +60,25 @@ export function TopBar({
     const updateProgressBar = () => {
       rafId = null;
       const bar = progressBarRef.current;
-      if (!bar) return;
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      const ratio = maxScroll > 0 ? Math.max(0, Math.min(1, window.scrollY / maxScroll)) : 0;
-      bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      const currentY = window.scrollY;
+      if (bar) {
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        const ratio = maxScroll > 0 ? Math.max(0, Math.min(1, currentY / maxScroll)) : 0;
+        bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
+
+      // Smart collapse for mobile chapter strip: hide on downward scroll, reveal on upward scroll
+      const deltaY = currentY - lastScrollYRef.current;
+      if (currentY <= 48) {
+        setMobileNavCollapsed(false);
+        lastScrollYRef.current = currentY;
+      } else if (deltaY > 10 && currentY > 72) {
+        setMobileNavCollapsed(true);
+        lastScrollYRef.current = currentY;
+      } else if (deltaY < -8) {
+        setMobileNavCollapsed(false);
+        lastScrollYRef.current = currentY;
+      }
     };
 
     const scheduleUpdate = () => {
@@ -179,39 +196,48 @@ export function TopBar({
         </div>
       </div>
 
-      {/* Compact horizontal chapter strip for mobile / tablet (< lg) */}
-      <nav
-        ref={mobileNavRef}
-        aria-label={ui.mobileNavAria}
-        className="scrollbar-none flex items-center gap-1 overflow-x-auto border-t border-blueprint-border/60 px-4 py-0.5 lg:hidden"
+      {/* Compact horizontal chapter strip for mobile / tablet (< lg), smart-collapsing on downward scroll */}
+      <div
+        onFocus={() => setMobileNavCollapsed(false)}
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-mechanical lg:hidden ${
+          mobileNavCollapsed ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'
+        }`}
       >
-        {chapters.map((chapter, index) => {
-          const isActive = index === activeIndex;
-          return (
-            <a
-              key={chapter.id}
-              ref={(el) => {
-                mobileLinkRefs.current[index] = el;
-              }}
-              href={`#${chapter.id}`}
-              aria-current={isActive ? 'location' : undefined}
-              onClick={(event) => handleAnchorClick(event, chapter.id)}
-              className={`inline-flex min-h-[44px] shrink-0 items-center rounded border px-2.5 py-2 font-mono text-[11px] tracking-[0.1em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary ${
-                isActive
-                  ? 'border-blueprint-active bg-surface text-accent-primary'
-                  : 'border-transparent text-ink-secondary hover:bg-surface hover:text-ink-primary'
-              }`}
-            >
-              <span
-                className={`mr-1 ${isActive ? 'text-accent-primary' : 'text-accent-primary/75'}`}
-              >
-                {chapter.code}
-              </span>
-              {chapter.navLabel}
-            </a>
-          );
-        })}
-      </nav>
+        <div className="overflow-hidden">
+          <nav
+            ref={mobileNavRef}
+            aria-label={ui.mobileNavAria}
+            className="scrollbar-none flex items-center gap-1 overflow-x-auto border-t border-blueprint-border/60 px-4 py-0.5"
+          >
+            {chapters.map((chapter, index) => {
+              const isActive = index === activeIndex;
+              return (
+                <a
+                  key={chapter.id}
+                  ref={(el) => {
+                    mobileLinkRefs.current[index] = el;
+                  }}
+                  href={`#${chapter.id}`}
+                  aria-current={isActive ? 'location' : undefined}
+                  onClick={(event) => handleAnchorClick(event, chapter.id)}
+                  className={`inline-flex min-h-[44px] shrink-0 items-center rounded border px-2.5 py-2 font-mono text-[11px] tracking-[0.1em] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary ${
+                    isActive
+                      ? 'border-blueprint-active bg-surface text-accent-primary'
+                      : 'border-transparent text-ink-secondary hover:bg-surface hover:text-ink-primary'
+                  }`}
+                >
+                  <span
+                    className={`mr-1 ${isActive ? 'text-accent-primary' : 'text-accent-primary/75'}`}
+                  >
+                    {chapter.code}
+                  </span>
+                  {chapter.navLabel}
+                </a>
+              );
+            })}
+          </nav>
+        </div>
+      </div>
       {/* Zero-rerender 1px scroll progress hairline */}
       <div
         aria-hidden="true"

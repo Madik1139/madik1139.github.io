@@ -166,7 +166,7 @@ function GlbModularCore({ url, viewport, reducedMotion }: GlbModularCoreProps) {
         ? getStaticReducedMotionState(viewport, sampleRef.current)
         : interpolateKeyframes(scrollState.progress, viewport, sampleRef.current);
 
-    if (!scrollState.sandbox.active && !reducedMotion && viewport === 'desktop') {
+    if (!scrollState.sandbox.active && !reducedMotion) {
       const fovDeg = camera instanceof THREE.PerspectiveCamera ? camera.fov : 38;
       const heroFraming = computeHeroStageFraming(
         scrollState.heroStageElement,
@@ -175,12 +175,16 @@ function GlbModularCore({ url, viewport, reducedMotion }: GlbModularCoreProps) {
         size.height,
         sample.cameraZ,
         fovDeg,
-        true
+        viewport === 'desktop'
       );
       if (heroFraming.active) {
         sample.objectOffsetX = THREE.MathUtils.lerp(sample.objectOffsetX, 0, heroFraming.blend);
         sample.objectOffsetY = THREE.MathUtils.lerp(sample.objectOffsetY, 0, heroFraming.blend);
-        sample.objectScale = heroFraming.objectScale;
+        sample.objectScale = THREE.MathUtils.lerp(
+          sample.objectScale,
+          heroFraming.objectScale,
+          heroFraming.blend
+        );
       }
     }
 

@@ -305,8 +305,8 @@ export function ProceduralModularCore({ viewport, reducedMotion }: ModularCorePr
         ? getStaticReducedMotionState(viewport, sampleRef.current)
         : interpolateKeyframes(scrollState.progress, viewport, sampleRef.current);
 
-    // Dynamically fit Chapter 00 wireframe inside HeroSection's VIEWPORT // CORE_STAGE reticle
-    if (!scrollState.sandbox.active && !reducedMotion && viewport === 'desktop') {
+    // Dynamically fit Chapter 00 wireframe inside HeroSection's active CAD stage reticle
+    if (!scrollState.sandbox.active && !reducedMotion) {
       const fovDeg = camera instanceof THREE.PerspectiveCamera ? camera.fov : 38;
       const heroFraming = computeHeroStageFraming(
         scrollState.heroStageElement,
@@ -315,12 +315,16 @@ export function ProceduralModularCore({ viewport, reducedMotion }: ModularCorePr
         size.height,
         sample.cameraZ,
         fovDeg,
-        true
+        viewport === 'desktop'
       );
       if (heroFraming.active) {
         sample.objectOffsetX = THREE.MathUtils.lerp(sample.objectOffsetX, 0, heroFraming.blend);
         sample.objectOffsetY = THREE.MathUtils.lerp(sample.objectOffsetY, 0, heroFraming.blend);
-        sample.objectScale = heroFraming.objectScale;
+        sample.objectScale = THREE.MathUtils.lerp(
+          sample.objectScale,
+          heroFraming.objectScale,
+          heroFraming.blend
+        );
       }
     }
 

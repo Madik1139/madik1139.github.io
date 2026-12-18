@@ -465,9 +465,8 @@ export function CameraRig({ viewport, reducedMotion, canvasWrapperRef }: CameraR
     }
 
     const sample = interpolateKeyframes(scrollState.progress, viewport, sampleRef.current);
-    applyCanvasOpacity(sample.sceneDim, dt, false);
 
-    // Dynamically center Chapter 00 optical frustum onto HeroSection's VIEWPORT // CORE_STAGE reticle
+    // Dynamically center Chapter 00 optical frustum onto HeroSection's active CAD stage reticle
     const fovDeg = camera instanceof THREE.PerspectiveCamera ? camera.fov : 38;
     const heroFraming = computeHeroStageFraming(
       scrollState.heroStageElement,
@@ -478,6 +477,11 @@ export function CameraRig({ viewport, reducedMotion, canvasWrapperRef }: CameraR
       fovDeg,
       viewport === 'desktop'
     );
+
+    const effectiveSceneDim = heroFraming.active
+      ? THREE.MathUtils.lerp(sample.sceneDim, 1, heroFraming.blend)
+      : sample.sceneDim;
+    applyCanvasOpacity(effectiveSceneDim, dt, false);
 
     if (heroFraming.active && camera instanceof THREE.PerspectiveCamera) {
       const changed =

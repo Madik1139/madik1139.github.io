@@ -20,11 +20,21 @@ export function HeroSection({
   webglSupported = true,
 }: HeroSectionProps) {
   const hasResumePdf = hasPublicAsset(profile.resumePdf.url);
-  const heroStageRef = useRef<HTMLDivElement | null>(null);
+  const desktopStageRef = useRef<HTMLDivElement | null>(null);
+  const mobileStageRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setHeroStageElement(heroStageRef.current);
+    const desktopQuery = window.matchMedia('(min-width: 1024px)');
+    const syncStageElement = () => {
+      setHeroStageElement(
+        desktopQuery.matches ? desktopStageRef.current : mobileStageRef.current
+      );
+    };
+
+    syncStageElement();
+    desktopQuery.addEventListener('change', syncStageElement);
     return () => {
+      desktopQuery.removeEventListener('change', syncStageElement);
       setHeroStageElement(null);
     };
   }, []);
@@ -41,31 +51,17 @@ export function HeroSection({
       className="relative flex min-h-screen items-center pt-32 pb-16 lg:pt-28"
     >
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-10">
-        {/* Mobile / Tablet: Transparent 3D preview window so the wireframe core is visible above the fold */}
-        <div
-          aria-hidden="true"
-          className="relative flex h-40 w-full items-start justify-between rounded-lg border border-blueprint-border/50 p-3.5 sm:h-48 lg:hidden"
-        >
-          <CadRegistrationMarks offset="tight" />
-          <span className="rounded border border-blueprint-border/60 bg-canvas/80 px-2 py-0.5 font-mono text-[10px] tracking-[0.14em] text-ink-secondary backdrop-blur-sm">
-            {ui.mobileStageLabel}
-          </span>
-          <span className="rounded border border-blueprint-border/60 bg-canvas/80 px-2 py-0.5 font-mono text-[10px] tracking-[0.14em] text-accent-primary backdrop-blur-sm">
-            {webglSupported ? ui.webglLiveLabel : ui.staticBlueprintLabel}
-          </span>
-        </div>
-
-        {/* Left: Editorial Overview */}
-        <div className="flex flex-col items-start gap-6 rounded-lg bg-canvas/75 p-4 backdrop-blur-sm sm:p-6 lg:col-span-7 lg:rounded-none lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+        {/* Left (First on Mobile): Editorial Overview */}
+        <div className="flex flex-col items-start gap-5 rounded-lg bg-canvas/80 p-4 backdrop-blur-sm sm:gap-6 sm:p-6 lg:col-span-7 lg:rounded-none lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
           <div className="inline-flex flex-wrap items-center gap-3 font-mono text-xs font-medium tracking-[0.16em]">
             <span className="text-accent-primary">{chapter.code} //</span>
             <span className="text-ink-secondary">{chapter.blueprintSubtitle}</span>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3.5 sm:space-y-4">
             <h1
               id="hero-heading"
-              className="text-[2.25rem] font-bold leading-[1.06] tracking-tight text-ink-primary sm:text-[3.1rem] lg:text-[3.75rem]"
+              className="text-[2.15rem] font-bold leading-[1.06] tracking-tight text-ink-primary sm:text-[3.1rem] lg:text-[3.75rem]"
             >
               {profile.fullName}
             </h1>
@@ -85,7 +81,7 @@ export function HeroSection({
             {profile.tagline}
           </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-3 pt-1 sm:pt-2">
             <a
               href="#about"
               onClick={handleInspectProfile}
@@ -117,9 +113,38 @@ export function HeroSection({
           </div>
 
           {/* Scroll Cue */}
-          <div className="mt-6 flex items-center gap-3 font-mono text-[11px] tracking-[0.16em] text-ink-secondary">
+          <div className="mt-3 flex items-center gap-3 font-mono text-[11px] tracking-[0.16em] text-ink-secondary sm:mt-6">
             <span className="h-px w-10 bg-accent-primary/70" aria-hidden="true" />
             <span>{profile.scrollCueText}</span>
+          </div>
+        </div>
+
+        {/* Mobile / Tablet: Dedicated 3D CAD Stage below profile brief (tracked live by CameraRig) */}
+        <div aria-hidden="true" className="lg:hidden">
+          <div className="relative rounded-lg border border-blueprint-border/50 bg-transparent p-3.5">
+            <CadRegistrationMarks offset="tight" />
+
+            <div className="flex items-center justify-between rounded border border-blueprint-border/60 bg-canvas/80 px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] text-ink-secondary backdrop-blur-sm">
+              <span>{ui.mobileStageLabel}</span>
+              <span className="text-accent-primary">
+                {webglSupported ? ui.webglLiveLabel : ui.staticBlueprintLabel}
+              </span>
+            </div>
+
+            <div
+              ref={mobileStageRef}
+              className="relative mt-3 h-48 w-full rounded border border-dashed border-blueprint-border/60 sm:h-56"
+            >
+              <span className="pointer-events-none absolute top-0 left-1/2 h-2 w-px -translate-x-1/2 bg-accent-primary/55" />
+              <span className="pointer-events-none absolute bottom-0 left-1/2 h-2 w-px -translate-x-1/2 bg-accent-primary/55" />
+              <span className="pointer-events-none absolute top-1/2 left-0 h-px w-2 -translate-y-1/2 bg-accent-primary/55" />
+              <span className="pointer-events-none absolute top-1/2 right-0 h-px w-2 -translate-y-1/2 bg-accent-primary/55" />
+            </div>
+
+            <div className="mt-2 flex items-center justify-between px-1 font-mono text-[10px] tracking-[0.14em] text-ink-secondary/80">
+              <span>{ui.sheetTag}</span>
+              <span>MODULAR_CORE</span>
+            </div>
           </div>
         </div>
 
@@ -137,7 +162,7 @@ export function HeroSection({
 
             {/* Dedicated 3D wireframe optical framing zone (tracked live by CameraRig) */}
             <div
-              ref={heroStageRef}
+              ref={desktopStageRef}
               aria-hidden="true"
               className="relative mt-4 h-[320px] w-full rounded border border-dashed border-blueprint-border/60 xl:h-[360px]"
             >

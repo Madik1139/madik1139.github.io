@@ -8,7 +8,8 @@ export interface HeroStageFramingTarget {
   readonly objectScale: number;
 }
 
-const HERO_TRANSITION_END_PROGRESS = 0.14;
+const DESKTOP_TRANSITION_END_PROGRESS = 0.14;
+const COMPACT_TRANSITION_END_PROGRESS = 0.16;
 const CORE_VISUAL_WIDTH = 2.38;
 const CORE_VISUAL_HEIGHT = 1.58;
 
@@ -19,9 +20,8 @@ function smoothstep01(t: number): number {
 
 /**
  * Computes exact asymmetric frustum offset + uniform model scale so the Chapter 00
- * 3D wireframe sits centered inside HeroSection's `VIEWPORT // CORE_STAGE` reticle
- * across all desktop widths (1024px -> 2560px+) without overflowing into the Hero text
- * or colliding with header/footer HUD strips.
+ * 3D wireframe sits centered inside HeroSection's active CAD stage reticle across
+ * both desktop (right panel) and mobile/tablet (below profile brief) viewports.
  */
 export function computeHeroStageFraming(
   stageEl: HTMLElement | null,
@@ -32,7 +32,11 @@ export function computeHeroStageFraming(
   fovDeg: number,
   isDesktop: boolean
 ): HeroStageFramingTarget {
-  if (!isDesktop || !stageEl || fullWidth <= 0 || fullHeight <= 0 || progress >= HERO_TRANSITION_END_PROGRESS) {
+  const endProgress = isDesktop
+    ? DESKTOP_TRANSITION_END_PROGRESS
+    : COMPACT_TRANSITION_END_PROGRESS;
+
+  if (!stageEl || fullWidth <= 0 || fullHeight <= 0 || progress >= endProgress) {
     return {
       active: false,
       blend: 0,
@@ -53,11 +57,14 @@ export function computeHeroStageFraming(
     };
   }
 
-  const blend = 1 - smoothstep01(progress / HERO_TRANSITION_END_PROGRESS);
+  const blend = 1 - smoothstep01(progress / endProgress);
   const boxCenterX = rect.left + rect.width * 0.5;
-  // Clamp vertical tracking so scrolling the Hero box upward never yanks the 3D core into the top bezel
   const rawCenterY = rect.top + rect.height * 0.5;
-  const boxCenterY = Math.max(fullHeight * 0.44, Math.min(fullHeight * 0.62, rawCenterY));
+
+  // Desktop clamps vertically to avoid pulling into top bezel; mobile/tablet tracks the stage box directly
+  const boxCenterY = isDesktop
+    ? Math.max(fullHeight * 0.44, Math.min(fullHeight * 0.62, rawCenterY))
+    : Math.max(64 + rect.height * 0.5, Math.min(fullHeight + rect.height * 0.5, rawCenterY));
 
   const offsetX = (fullWidth * 0.5 - boxCenterX) * blend;
   const offsetY = (fullHeight * 0.5 - boxCenterY) * blend;
@@ -70,14 +77,15 @@ export function computeHeroStageFraming(
 
   const scaleForHeight = (worldBoxHeight * 0.8) / CORE_VISUAL_HEIGHT;
   const scaleForWidth = (worldBoxWidth * 0.84) / CORE_VISUAL_WIDTH;
-  const fittedScale = Math.max(0.55, Math.min(1.05, Math.min(scaleForHeight, scaleForWidth)));
-  const objectScale = THREE.MathUtils.lerp(1, fittedScale, blend);
+  const minScale = isDesktop ? 0.55 : 0.38;
+  const maxScale = isDesktop ? 1.05 : 0.95;
+  const fittedScale = Math.max(minScale, Math.min(maxScale, Math.min(scaleForHeight, scaleForWidth)));
 
   return {
     active: blend > 0.002,
     blend,
     offsetX,
     offsetY,
-    objectScale,
+    objectScale: fittedScale,
   };
 }
