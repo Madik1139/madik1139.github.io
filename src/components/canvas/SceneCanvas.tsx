@@ -141,8 +141,8 @@ export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasPro
           {/* Lightweight directional + ambient rig (zero real-time shadow maps) */}
           <ambientLight intensity={0.95} color="#94A3B8" />
           <directionalLight position={[5, 7, 6]} intensity={1.85} color="#F1F5F9" />
-          <directionalLight position={[-6, 3, -5]} intensity={0.85} color="#38BDF8" />
-          <directionalLight position={[2, -5, 3]} intensity={0.48} color="#F59E0B" />
+          <directionalLight position={[-6, 3, -5]} intensity={1.15} color="#38BDF8" />
+          <directionalLight position={[2, -5, 3]} intensity={0.28} color="#F59E0B" />
 
           {/* Local procedural studio reflections — no external HDRI fetch */}
           <Environment resolution={64} frames={1}>
@@ -156,7 +156,7 @@ export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasPro
             />
             <Lightformer
               form="rect"
-              intensity={0.8}
+              intensity={1.15}
               color="#38BDF8"
               scale={[4.5, 4, 1]}
               position={[-5, 1, 2]}
@@ -164,7 +164,7 @@ export function SceneCanvas({ reducedMotion: reducedMotionProp }: SceneCanvasPro
             />
             <Lightformer
               form="rect"
-              intensity={0.6}
+              intensity={0.35}
               color="#F59E0B"
               scale={[4, 2.2, 1]}
               position={[5, -2, 2]}

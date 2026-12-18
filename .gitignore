@@ -8,6 +8,9 @@ dist-ssr/
 # Temporary audit captures
 audit-screenshots/
 
+# Private documents (contains personal contact details)
+docs/CV - Emienda Qunurul B M.pdf
+
 # Logs
 logs/
 *.log

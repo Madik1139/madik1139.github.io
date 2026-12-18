@@ -1,22 +1,28 @@
 import { useEffect, useState } from 'react';
 import { Cpu, Layers, Server } from 'lucide-react';
-import type { ChapterMeta, SkillGroup, SkillHighlightLayer } from '../../data/cvData';
+import type {
+  ChapterMeta,
+  SkillGroup,
+  SkillHighlightLayer,
+  UIStrings,
+} from '../../data/cvData';
 import { setHighlightedLayer } from '../../state/scrollStore';
 import { ChapterHeader } from './ChapterHeader';
 
 interface SkillsSectionProps {
   readonly chapter: ChapterMeta;
   readonly skillGroups: readonly SkillGroup[];
+  readonly ui: UIStrings['skills'];
 }
 
 function SkillGroupIcon({ target }: { readonly target: SkillGroup['meshTarget'] }) {
   switch (target) {
     case 'frontend':
-      return <Layers className="h-4 w-4 text-accent-secondary" strokeWidth={1.5} aria-hidden="true" />;
+      return <Layers className="h-4 w-4 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />;
     case 'logic':
-      return <Cpu className="h-4 w-4 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />;
+      return <Cpu className="h-4 w-4 text-accent-secondary" strokeWidth={1.5} aria-hidden="true" />;
     case 'infra':
-      return <Server className="h-4 w-4 text-accent-secondary" strokeWidth={1.5} aria-hidden="true" />;
+      return <Server className="h-4 w-4 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />;
   }
 }
 
@@ -24,6 +30,7 @@ interface SkillModuleCardProps {
   readonly group: SkillGroup;
   readonly isHighlighted: boolean;
   readonly isPinned: boolean;
+  readonly pinnedSuffix: string;
   readonly layoutClassName?: string;
   readonly onHover: (target: SkillGroup['meshTarget']) => void;
   readonly onHoverEnd: () => void;
@@ -34,6 +41,7 @@ function SkillModuleCard({
   group,
   isHighlighted,
   isPinned,
+  pinnedSuffix,
   layoutClassName = '',
   onHover,
   onHoverEnd,
@@ -81,10 +89,10 @@ function SkillModuleCard({
           className={`rounded border px-2 py-0.5 font-mono text-[10px] tracking-[0.12em] transition-colors duration-200 ${
             isHighlighted
               ? 'border-blueprint-active bg-accent-primary/15 text-accent-primary'
-              : 'border-blueprint-border bg-surface text-accent-secondary'
+              : 'border-blueprint-border bg-surface text-accent-primary/80'
           }`}
         >
-          {isPinned ? `${group.meshLabel} • PINNED` : group.meshLabel}
+          {isPinned ? `${group.meshLabel} • ${pinnedSuffix}` : group.meshLabel}
         </span>
       </div>
 
@@ -110,14 +118,7 @@ function SkillModuleCard({
   );
 }
 
-const LAYER_HUD_LABELS: Record<SkillHighlightLayer, string> = {
-  none: 'HOVER TO PREVIEW • CLICK TO PIN',
-  frontend: 'ACTIVE // Layer_Frontend (+Y)',
-  logic: 'ACTIVE // Layer_Logic (00)',
-  infra: 'ACTIVE // Layer_Infra (-Y)',
-};
-
-export function SkillsSection({ chapter, skillGroups }: SkillsSectionProps) {
+export function SkillsSection({ chapter, skillGroups, ui }: SkillsSectionProps) {
   const [hoveredLayer, setHoveredLayer] = useState<SkillHighlightLayer>('none');
   const [pinnedLayer, setPinnedLayer] = useState<SkillHighlightLayer>('none');
 
@@ -161,6 +162,8 @@ export function SkillsSection({ chapter, skillGroups }: SkillsSectionProps) {
     return `${colClass} ${rowClass} ${verticalBalance}`.trim();
   };
 
+  const hudLabel = activeLayer === 'none' ? ui.hudIdle : ui.hudLayers[activeLayer];
+
   return (
     <section
       id={chapter.id}
@@ -170,7 +173,7 @@ export function SkillsSection({ chapter, skillGroups }: SkillsSectionProps) {
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10">
         <ChapterHeader chapter={chapter} align="center" headingId="skills-heading" />
 
-        {/* Sequential DOM order (MOD-01 -> MOD-02 -> MOD-03) on mobile/tablet; split around exploded core on desktop */}
+        {/* Sequential DOM order (SPEC-01 -> SPEC-02 -> SPEC-03) on mobile/tablet; split around exploded core on desktop */}
         <div className="mt-12 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           {skillGroups.map((group, index) => (
             <SkillModuleCard
@@ -178,6 +181,7 @@ export function SkillsSection({ chapter, skillGroups }: SkillsSectionProps) {
               group={group}
               isHighlighted={activeLayer === group.meshTarget}
               isPinned={pinnedLayer === group.meshTarget}
+              pinnedSuffix={ui.pinnedSuffix}
               layoutClassName={getDesktopGridPlacement(index)}
               onHover={handleHover}
               onHoverEnd={handleHoverEnd}
@@ -187,8 +191,8 @@ export function SkillsSection({ chapter, skillGroups }: SkillsSectionProps) {
 
           {/* Transparent spatial corridor framing the live exploded 3D ModularCore */}
           <div className="pointer-events-none hidden lg:col-start-5 lg:col-span-4 lg:row-start-1 lg:row-span-2 lg:flex lg:min-h-[480px] lg:flex-col lg:items-center lg:justify-between lg:py-4">
-            <div className="w-full rounded border border-blueprint-border bg-canvas/65 px-3 py-2 text-center font-mono text-[11px] tracking-[0.14em] text-accent-secondary backdrop-blur-sm">
-              EXPLODED_VIEW // CORE_INSPECTION
+            <div className="w-full rounded border border-blueprint-border bg-canvas/65 px-3 py-2 text-center font-mono text-[11px] tracking-[0.14em] text-accent-primary backdrop-blur-sm">
+              {ui.corridorTitle}
             </div>
 
             <div className="w-full rounded border border-blueprint-border bg-canvas/65 px-3 py-2 text-center font-mono text-[11px] tracking-[0.14em] backdrop-blur-sm">
@@ -197,7 +201,7 @@ export function SkillsSection({ chapter, skillGroups }: SkillsSectionProps) {
                   activeLayer === 'none' ? 'text-ink-secondary' : 'text-accent-primary'
                 }
               >
-                {LAYER_HUD_LABELS[activeLayer]}
+                {hudLabel}
               </span>
             </div>
           </div>

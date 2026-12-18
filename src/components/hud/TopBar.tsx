@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { Download } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import { hasPublicAsset } from '../../data/assetPaths';
-import type { ChapterId, ChapterMeta, ProfileData } from '../../data/cvData';
+import type {
+  ChapterId,
+  ChapterMeta,
+  Language,
+  ProfileData,
+  UIStrings,
+} from '../../data/cvData';
 import { getPrefersReducedMotion } from '../../hooks/useReducedMotion';
 import {
   scrollState,
@@ -12,15 +18,26 @@ import {
 interface TopBarProps {
   readonly profile: ProfileData;
   readonly chapters: readonly ChapterMeta[];
+  readonly language: Language;
+  readonly onChangeLanguage: (next: Language) => void;
+  readonly ui: UIStrings['topBar'];
 }
 
 const AVAILABILITY_DOT_COLOR: Record<ProfileData['availability']['state'], string> = {
   open: 'bg-status-live',
-  selective: 'bg-accent-primary',
+  selective: 'bg-accent-secondary',
   unavailable: 'bg-ink-secondary',
 };
 
-export function TopBar({ profile, chapters }: TopBarProps) {
+const LANGUAGES: readonly Language[] = ['en', 'id'];
+
+export function TopBar({
+  profile,
+  chapters,
+  language,
+  onChangeLanguage,
+  ui,
+}: TopBarProps) {
   const dotClass = AVAILABILITY_DOT_COLOR[profile.availability.state];
   const hasResumePdf = hasPublicAsset(profile.resumePdf.url);
   const [activeIndex, setActiveIndex] = useState<number>(scrollState.activeChapter);
@@ -85,23 +102,23 @@ export function TopBar({ profile, chapters }: TopBarProps) {
 
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-blueprint-border bg-canvas/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6 lg:px-10">
         {/* Left: Monogram + Identity */}
         <a
           href="#hero"
           onClick={(event) => handleAnchorClick(event, 'hero')}
-          className="group inline-flex min-w-0 shrink-0 items-center gap-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
+          className="group inline-flex min-w-0 shrink items-center gap-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary"
         >
-          <span className="flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded border border-blueprint-active bg-surface px-3 font-mono text-xs font-semibold tracking-[0.12em] text-accent-primary transition-colors duration-200 ease-mechanical group-hover:bg-surface-elevated">
+          <span className="flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded border border-blueprint-active bg-surface px-2.5 font-mono text-[11px] font-semibold tracking-[0.12em] text-accent-primary transition-colors duration-200 ease-mechanical group-hover:bg-surface-elevated sm:px-3 sm:text-xs">
             {profile.monogram}
           </span>
-          <span className="hidden truncate font-mono text-xs tracking-[0.12em] text-ink-secondary sm:inline">
+          <span className="hidden max-w-[260px] truncate font-mono text-xs tracking-[0.1em] text-ink-secondary lg:inline xl:max-w-none">
             {profile.role.toUpperCase()}
           </span>
         </a>
 
-        {/* Right: Availability indicator + Download PDF CTA (desktop chapter jumps live in SectionJumpRail) */}
-        <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+        {/* Right: Availability indicator + [ EN | ID ] toggle + PDF / Print CTA */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
           <div className="hidden h-10 items-center gap-2 whitespace-nowrap rounded border border-blueprint-border bg-surface/70 px-3 md:inline-flex">
             <span className={`h-2 w-2 rounded-full ${dotClass}`} aria-hidden="true" />
             <span className="font-mono text-[11px] font-medium tracking-[0.1em] text-ink-primary">
@@ -109,25 +126,54 @@ export function TopBar({ profile, chapters }: TopBarProps) {
             </span>
           </div>
 
+          {/* Bilingual EN | ID Toggle */}
+          <div
+            role="group"
+            aria-label={ui.languageGroupAria}
+            className="inline-flex h-10 shrink-0 items-center rounded border border-blueprint-border bg-surface/85 p-0.5 font-mono text-[11px] tracking-[0.08em]"
+          >
+            {LANGUAGES.map((lang) => {
+              const isSelected = language === lang;
+              return (
+                <button
+                  key={lang}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => onChangeLanguage(lang)}
+                  className={`inline-flex h-full min-w-[34px] items-center justify-center rounded-sm px-2 transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary ${
+                    isSelected
+                      ? 'bg-accent-primary font-semibold text-canvas'
+                      : 'text-ink-secondary hover:text-ink-primary'
+                  }`}
+                >
+                  {lang.toUpperCase()}
+                </button>
+              );
+            })}
+          </div>
+
           {hasResumePdf ? (
             <a
               href={profile.resumePdf.url}
               download={profile.resumePdf.fileName}
-              className="inline-flex h-10 items-center gap-2 rounded border border-accent-primary bg-accent-primary px-3.5 font-mono text-xs font-semibold tracking-[0.08em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+              aria-label={profile.resumePdf.buttonLabel}
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded border border-accent-primary bg-accent-primary px-3 font-mono text-xs font-semibold tracking-[0.08em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:px-3.5"
             >
               <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-              <span>{profile.resumePdf.buttonLabel}</span>
+              <span className="sm:hidden">{ui.pdfCompactLabel}</span>
+              <span className="hidden sm:inline">{profile.resumePdf.buttonLabel}</span>
             </a>
           ) : (
             <button
               type="button"
-              disabled
-              aria-disabled="true"
-              title="Add public/assets/cv-resume.pdf to enable PDF download"
-              className="inline-flex h-10 cursor-not-allowed items-center gap-2 rounded border border-blueprint-border bg-surface/80 px-3.5 font-mono text-xs font-semibold tracking-[0.08em] text-ink-secondary opacity-70"
+              onClick={() => window.print()}
+              title={ui.pdfPrintTitle}
+              aria-label={profile.resumePdf.printFallbackLabel}
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded border border-accent-primary bg-accent-primary px-3 font-mono text-xs font-semibold tracking-[0.08em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:px-3.5"
             >
-              <Download className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-              <span>{profile.resumePdf.buttonLabel}</span>
+              <Printer className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              <span className="sm:hidden">{ui.pdfCompactLabel}</span>
+              <span className="hidden sm:inline">{profile.resumePdf.printFallbackLabel}</span>
             </button>
           )}
         </div>
@@ -136,7 +182,7 @@ export function TopBar({ profile, chapters }: TopBarProps) {
       {/* Compact horizontal chapter strip for mobile / tablet (< lg) */}
       <nav
         ref={mobileNavRef}
-        aria-label="Mobile chapters"
+        aria-label={ui.mobileNavAria}
         className="scrollbar-none flex items-center gap-1 overflow-x-auto border-t border-blueprint-border/60 px-4 py-0.5 lg:hidden"
       >
         {chapters.map((chapter, index) => {
@@ -156,7 +202,11 @@ export function TopBar({ profile, chapters }: TopBarProps) {
                   : 'border-transparent text-ink-secondary hover:bg-surface hover:text-ink-primary'
               }`}
             >
-              <span className="mr-1 text-accent-secondary">{chapter.code}</span>
+              <span
+                className={`mr-1 ${isActive ? 'text-accent-primary' : 'text-accent-primary/75'}`}
+              >
+                {chapter.code}
+              </span>
               {chapter.navLabel}
             </a>
           );

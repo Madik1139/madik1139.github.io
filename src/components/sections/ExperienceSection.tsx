@@ -7,6 +7,7 @@ import type {
   ChapterMeta,
   EducationItem,
   ExperienceItem,
+  UIStrings,
 } from '../../data/cvData';
 import { getPrefersReducedMotion } from '../../hooks/useReducedMotion';
 import { ChapterHeader } from './ChapterHeader';
@@ -18,6 +19,7 @@ interface ExperienceSectionProps {
   readonly experiences: readonly ExperienceItem[];
   readonly education?: readonly EducationItem[];
   readonly certifications?: readonly CertificationItem[];
+  readonly ui: UIStrings['experience'];
 }
 
 function createInitialExpandedState(
@@ -35,6 +37,7 @@ export function ExperienceSection({
   experiences,
   education = [],
   certifications = [],
+  ui,
 }: ExperienceSectionProps) {
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>(() =>
     createInitialExpandedState(experiences)
@@ -78,6 +81,8 @@ export function ExperienceSection({
     setExpandedMap((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const hasCertifications = certifications.length > 0;
+
   return (
     <section
       id={chapter.id}
@@ -110,7 +115,9 @@ export function ExperienceSection({
                   <span
                     aria-hidden="true"
                     className={`absolute -left-[31px] top-6 h-3 w-3 rounded-full border-2 border-canvas transition-colors duration-200 sm:-left-[39px] ${
-                      isExpanded || index === 0 ? 'bg-accent-primary' : 'bg-accent-secondary'
+                      isExpanded || index === 0
+                        ? 'bg-accent-primary'
+                        : 'bg-surface-elevated ring-1 ring-accent-primary/60'
                     }`}
                   />
 
@@ -129,7 +136,7 @@ export function ExperienceSection({
                         </span>
                         <span className="inline-flex items-center gap-1.5 text-ink-secondary">
                           <MapPin
-                            className="h-3.5 w-3.5 text-accent-secondary"
+                            className="h-3.5 w-3.5 text-accent-primary"
                             strokeWidth={1.5}
                             aria-hidden="true"
                           />
@@ -147,7 +154,7 @@ export function ExperienceSection({
                         <h3 className="text-lg font-semibold leading-[1.3] text-ink-primary sm:text-xl">
                           {item.role}
                         </h3>
-                        <p className="mt-1 inline-flex items-center gap-2 text-sm font-medium text-accent-secondary">
+                        <p className="mt-1 inline-flex items-center gap-2 text-sm font-medium text-accent-primary">
                           <Briefcase className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                           <span>{item.company}</span>
                         </p>
@@ -158,9 +165,9 @@ export function ExperienceSection({
                         onClick={() => toggleItem(item.id)}
                         aria-expanded={isExpanded}
                         aria-controls={panelId}
-                        className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded border border-blueprint-border bg-surface px-3 py-2 font-mono text-[11px] tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary lg:min-h-0 lg:px-2.5 lg:py-1.5"
+                        className="no-print inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded border border-blueprint-border bg-surface px-3 py-2 font-mono text-[11px] tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary lg:min-h-0 lg:px-2.5 lg:py-1.5"
                       >
-                        <span>{isExpanded ? 'COLLAPSE' : 'DETAILS'}</span>
+                        <span>{isExpanded ? ui.collapseLabel : ui.detailsLabel}</span>
                         <ChevronDown
                           className={`h-3.5 w-3.5 transition-transform duration-200 ease-mechanical ${
                             isExpanded ? 'rotate-180 text-accent-primary' : 'text-ink-secondary'
@@ -184,7 +191,7 @@ export function ExperienceSection({
                       }`}
                     >
                       <div className="overflow-hidden">
-                        <ul className="relative mt-4 space-y-2 border-t border-blueprint-border pt-4 text-sm leading-[1.6] text-ink-primary/90">
+                        <ul className="relative mt-4 space-y-2.5 border-t border-blueprint-border pt-4 text-sm leading-[1.65] text-ink-primary/90">
                           {item.achievements.map((achievement, achIndex) => (
                             <li key={achIndex} className="flex items-start gap-2.5">
                               <span
@@ -211,7 +218,7 @@ export function ExperienceSection({
                       </ul>
 
                       <span className="tabular-nums-strict font-mono text-[10px] tracking-[0.12em] text-ink-secondary">
-                        {item.achievements.length} HIGHLIGHTS
+                        {item.achievements.length} {ui.highlightsSuffix}
                       </span>
                     </div>
                   </article>
@@ -220,18 +227,30 @@ export function ExperienceSection({
             })}
           </ol>
 
-          {/* Education & Certifications Sub-Panel */}
-          {education.length > 0 || certifications.length > 0 ? (
-            <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {/* Education Card (full width when certifications are omitted) */}
+          {education.length > 0 || hasCertifications ? (
+            <div
+              className={`mt-10 grid grid-cols-1 gap-4 ${
+                hasCertifications ? 'sm:grid-cols-2' : ''
+              }`}
+            >
               {education.length > 0 ? (
                 <div className="blueprint-card rounded-lg p-5 sm:p-6">
-                  <div className="flex items-center gap-2 border-b border-blueprint-border pb-3 font-mono text-xs tracking-[0.14em] text-accent-secondary">
-                    <GraduationCap className="h-4 w-4 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />
-                    <span>EDUCATION</span>
+                  <div className="flex items-center gap-2 border-b border-blueprint-border pb-3 font-mono text-xs tracking-[0.14em] text-ink-secondary">
+                    <GraduationCap
+                      className="h-4 w-4 text-accent-primary"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
+                    <span className="text-ink-primary">{ui.educationHeading}</span>
                   </div>
-                  <ul className="mt-4 space-y-4">
+                  <ul
+                    className={`mt-4 grid grid-cols-1 gap-6 ${
+                      !hasCertifications && education.length > 1 ? 'md:grid-cols-2' : ''
+                    }`}
+                  >
                     {education.map((edu) => (
-                      <li key={edu.id} className="space-y-1">
+                      <li key={edu.id} className="space-y-1.5">
                         <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tracking-[0.1em]">
                           <span className="tabular-nums-strict text-accent-primary">{edu.period}</span>
                           {edu.location ? (
@@ -241,7 +260,7 @@ export function ExperienceSection({
                         <h3 className="text-sm font-semibold leading-snug text-ink-primary sm:text-base">
                           {edu.degree}
                         </h3>
-                        <p className="text-xs font-medium text-accent-secondary sm:text-sm">
+                        <p className="text-xs font-medium text-accent-primary/90 sm:text-sm">
                           {edu.institution}
                         </p>
                         {edu.note ? (
@@ -253,11 +272,11 @@ export function ExperienceSection({
                 </div>
               ) : null}
 
-              {certifications.length > 0 ? (
+              {hasCertifications ? (
                 <div className="blueprint-card rounded-lg p-5 sm:p-6">
-                  <div className="flex items-center gap-2 border-b border-blueprint-border pb-3 font-mono text-xs tracking-[0.14em] text-accent-secondary">
+                  <div className="flex items-center gap-2 border-b border-blueprint-border pb-3 font-mono text-xs tracking-[0.14em] text-ink-secondary">
                     <Award className="h-4 w-4 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />
-                    <span>CERTIFICATIONS</span>
+                    <span className="text-ink-primary">{ui.certificationsHeading}</span>
                   </div>
                   <ul className="mt-4 space-y-3.5">
                     {certifications.map((cert) => (

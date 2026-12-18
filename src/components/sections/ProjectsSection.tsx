@@ -1,7 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import type { ChapterMeta, ProjectItem } from '../../data/cvData';
+import type {
+  ChapterMeta,
+  ProjectCategory,
+  ProjectItem,
+  UIStrings,
+} from '../../data/cvData';
 import {
   DEFAULT_PROJECT_ACCENT,
   setActiveProjectAccent,
@@ -15,10 +20,43 @@ gsap.registerPlugin(ScrollTrigger);
 interface ProjectsSectionProps {
   readonly chapter: ChapterMeta;
   readonly projects: readonly ProjectItem[];
+  readonly ui: UIStrings['projects'];
 }
 
-export function ProjectsSection({ chapter, projects }: ProjectsSectionProps) {
-  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+function findProjectFromUrl(projects: readonly ProjectItem[]): ProjectItem | null {
+  if (typeof window === 'undefined') return null;
+  const query = new URLSearchParams(window.location.search).get('project')?.trim();
+  if (!query) return null;
+  const normalized = query.toLowerCase();
+  return (
+    projects.find(
+      (item) =>
+        item.id.toLowerCase() === normalized || item.code.toLowerCase() === normalized
+    ) ?? null
+  );
+}
+
+function updateProjectUrlParam(projectId: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    if (projectId) {
+      url.searchParams.set('project', projectId);
+    } else {
+      url.searchParams.delete('project');
+    }
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    window.history.replaceState(null, '', nextUrl);
+  } catch {
+    // Ignore history errors in restricted environments
+  }
+}
+
+export function ProjectsSection({ chapter, projects, ui }: ProjectsSectionProps) {
+  const [activeCategory, setActiveCategory] = useState<ProjectCategory>('all');
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
+    () => findProjectFromUrl(projects)?.id ?? null
+  );
   const [activeIndex, setActiveIndex] = useState(0);
 
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -27,37 +65,100 @@ export function ProjectsSection({ chapter, projects }: ProjectsSectionProps) {
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const lastIndexRef = useRef(0);
 
-  const handleCloseModal = useCallback(() => setSelectedProject(null), []);
+  const filteredProjects = useMemo(() => {
+    if (activeCategory === 'all') return projects;
+    return projects.filter((project) => project.categories.includes(activeCategory));
+  }, [projects, activeCategory]);
 
-  const handleActivateProject = useCallback(
-    (project: ProjectItem) => {
-      const nextIndex = projects.findIndex((item) => item.id === project.id);
-      if (nextIndex !== -1 && nextIndex !== lastIndexRef.current) {
-        lastIndexRef.current = nextIndex;
-        setActiveIndex(nextIndex);
-      }
-      setActiveProjectAccent(project.accentColor);
-    },
-    [projects]
+  const filteredProjectsRef = useRef(filteredProjects);
+  filteredProjectsRef.current = filteredProjects;
+
+  const projectsRef = useRef(projects);
+  projectsRef.current = projects;
+
+  const selectedProject = useMemo(
+    () =>
+      selectedProjectId
+        ? projects.find((project) => project.id === selectedProjectId) ?? null
+        : null,
+    [projects, selectedProjectId]
   );
 
-  const usePinnedHorizontal = projects.length >= 4;
+  // Sync deep-link ?project=<id> on browser back/forward
+  useEffect(() => {
+    const handlePopState = () => {
+      const matched = findProjectFromUrl(projectsRef.current);
+      setSelectedProjectId(matched?.id ?? null);
+      if (matched) {
+        setActiveProjectAccent(matched.accentColor);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
+  const handleOpenProject = useCallback((project: ProjectItem) => {
+    setSelectedProjectId(project.id);
+    setActiveProjectAccent(project.accentColor);
+    updateProjectUrlParam(project.id);
+  }, []);
+
+  const handleCloseModal = useCallback(() => {
+    setSelectedProjectId(null);
+    updateProjectUrlParam(null);
+  }, []);
+
+  const handleActivateProject = useCallback((project: ProjectItem) => {
+    const list = filteredProjectsRef.current;
+    const nextIndex = list.findIndex((item) => item.id === project.id);
+    if (nextIndex !== -1 && nextIndex !== lastIndexRef.current) {
+      lastIndexRef.current = nextIndex;
+      setActiveIndex(nextIndex);
+    }
+    setActiveProjectAccent(project.accentColor);
+  }, []);
+
+  const handleSelectCategory = (category: ProjectCategory) => {
+    if (category === activeCategory) return;
+    setActiveCategory(category);
+    setActiveIndex(0);
+    lastIndexRef.current = 0;
+    if (progressBarRef.current) {
+      progressBarRef.current.style.transform = 'scaleX(0)';
+    }
+  };
+
+  const usePinnedHorizontal = filteredProjects.length >= 4;
+  const filteredIdsKey = filteredProjects.map((project) => project.id).join('|');
 
   useEffect(() => {
-    const firstProject = projects[0];
+    const currentList = filteredProjectsRef.current;
+    const firstProject = currentList[0];
     if (firstProject) {
       setActiveProjectAccent(firstProject.accentColor);
+    } else {
+      setActiveProjectAccent(DEFAULT_PROJECT_ACCENT);
+    }
+
+    const track = trackRef.current;
+    if (track) {
+      gsap.set(track, { clearProps: 'transform' });
     }
 
     if (!usePinnedHorizontal) {
+      const rafId = window.requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+      });
       return () => {
+        window.cancelAnimationFrame(rafId);
         setActiveProjectAccent(DEFAULT_PROJECT_ACCENT);
       };
     }
 
     const section = sectionRef.current;
     const viewport = viewportRef.current;
-    const track = trackRef.current;
     if (!section || !viewport || !track) return;
 
     const mm = gsap.matchMedia();
@@ -84,15 +185,18 @@ export function ProjectsSection({ chapter, projects }: ProjectsSectionProps) {
                 progressBarRef.current.style.transform = `scaleX(${self.progress})`;
               }
 
+              const liveList = filteredProjectsRef.current;
+              if (liveList.length === 0) return;
+
               const nextIndex = Math.min(
-                projects.length - 1,
-                Math.floor(self.progress * projects.length)
+                liveList.length - 1,
+                Math.floor(self.progress * liveList.length)
               );
 
               if (nextIndex !== lastIndexRef.current) {
                 lastIndexRef.current = nextIndex;
                 setActiveIndex(nextIndex);
-                const activeItem = projects[nextIndex];
+                const activeItem = liveList[nextIndex];
                 if (activeItem) {
                   setActiveProjectAccent(activeItem.accentColor);
                 }
@@ -107,13 +211,24 @@ export function ProjectsSection({ chapter, projects }: ProjectsSectionProps) {
       };
     });
 
+    const rafId = window.requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
+
     return () => {
+      window.cancelAnimationFrame(rafId);
       mm.revert();
+      gsap.set(track, { clearProps: 'transform' });
       setActiveProjectAccent(DEFAULT_PROJECT_ACCENT);
     };
-  }, [projects, usePinnedHorizontal]);
+  }, [filteredIdsKey, usePinnedHorizontal]);
 
-  const activeProject = projects[activeIndex] ?? projects[0];
+  const activeProject = filteredProjects[activeIndex] ?? filteredProjects[0];
+
+  const getCategoryCount = (category: ProjectCategory): number => {
+    if (category === 'all') return projects.length;
+    return projects.filter((project) => project.categories.includes(category)).length;
+  };
 
   return (
     <section
@@ -144,9 +259,9 @@ export function ProjectsSection({ chapter, projects }: ProjectsSectionProps) {
               ) : null}
 
               <span>
-                TOTAL_BUILDS:{' '}
+                {ui.totalBuildsLabel}:{' '}
                 <span className="tabular-nums-strict text-accent-primary">
-                  {String(projects.length).padStart(2, '0')}
+                  {String(filteredProjects.length).padStart(2, '0')}
                 </span>
               </span>
             </div>
@@ -155,7 +270,7 @@ export function ProjectsSection({ chapter, projects }: ProjectsSectionProps) {
             {usePinnedHorizontal ? (
               <div
                 aria-hidden="true"
-                className="hidden h-1 w-48 overflow-hidden rounded-full bg-surface motion-safe:lg:block"
+                className="no-print hidden h-1 w-48 overflow-hidden rounded-full bg-surface motion-safe:lg:block"
               >
                 <div
                   ref={progressBarRef}
@@ -167,34 +282,84 @@ export function ProjectsSection({ chapter, projects }: ProjectsSectionProps) {
           </div>
         </div>
 
+        {/* Category Filter Pills */}
+        <div
+          role="group"
+          aria-label={ui.filterGroupAria}
+          className="no-print mt-6 flex flex-wrap items-center gap-2"
+        >
+          {ui.categories.map((category) => {
+            const isSelected = activeCategory === category.id;
+            const count = getCategoryCount(category.id);
+            return (
+              <button
+                key={category.id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => handleSelectCategory(category.id)}
+                className={`inline-flex min-h-[40px] items-center gap-2 rounded border px-3 py-1.5 font-mono text-[11px] tracking-[0.1em] transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary lg:min-h-0 lg:py-1.5 ${
+                  isSelected
+                    ? 'border-blueprint-active bg-accent-primary/15 font-semibold text-accent-primary'
+                    : 'border-blueprint-border bg-surface/75 text-ink-secondary hover:border-blueprint-active hover:text-ink-primary'
+                }`}
+              >
+                <span>{category.label}</span>
+                <span
+                  className={`tabular-nums-strict text-[10px] ${
+                    isSelected ? 'text-accent-primary' : 'text-ink-secondary/75'
+                  }`}
+                >
+                  {String(count).padStart(2, '0')}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Viewport clips horizontal track when pinned (>= 4 projects); <= 3 projects use instant-scan grid */}
         <div
           ref={viewportRef}
-          className={`mt-10 ${usePinnedHorizontal ? 'overflow-hidden lg:mt-6' : ''}`}
+          className={`mt-8 ${usePinnedHorizontal ? 'overflow-hidden lg:mt-6' : ''}`}
         >
-          <div
-            ref={trackRef}
-            className={`grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 ${
-              usePinnedHorizontal
-                ? 'motion-safe:lg:flex motion-safe:lg:w-max motion-safe:lg:flex-nowrap motion-safe:lg:gap-6 motion-safe:lg:will-change-transform'
-                : ''
-            }`}
-          >
-            {projects.map((project, index) => (
-              <ProjectCard
-                key={project.id}
-                project={project}
-                isActive={index === activeIndex}
-                isHorizontalTrack={usePinnedHorizontal}
-                onActivate={handleActivateProject}
-                onInspect={setSelectedProject}
-              />
-            ))}
-          </div>
+          {filteredProjects.length > 0 ? (
+            <div
+              ref={trackRef}
+              className={`projects-print-track grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 ${
+                usePinnedHorizontal
+                  ? 'motion-safe:lg:flex motion-safe:lg:w-max motion-safe:lg:flex-nowrap motion-safe:lg:gap-6 motion-safe:lg:will-change-transform'
+                  : ''
+              }`}
+            >
+              {filteredProjects.map((project, index) => (
+                <ProjectCard
+                  key={project.id}
+                  project={project}
+                  isActive={index === activeIndex}
+                  isHorizontalTrack={usePinnedHorizontal}
+                  ui={ui}
+                  onActivate={handleActivateProject}
+                  onInspect={handleOpenProject}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="blueprint-card flex flex-col items-center justify-center gap-4 rounded-lg p-10 text-center">
+              <p className="font-mono text-xs tracking-[0.12em] text-ink-secondary">
+                {ui.emptyFilterMessage}
+              </p>
+              <button
+                type="button"
+                onClick={() => handleSelectCategory('all')}
+                className="inline-flex h-10 items-center rounded border border-blueprint-active bg-surface px-4 font-mono text-xs tracking-[0.1em] text-accent-primary transition-colors hover:bg-accent-primary hover:text-canvas"
+              >
+                {ui.resetFilterLabel}
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
-      <ProjectModal project={selectedProject} onClose={handleCloseModal} />
+      <ProjectModal project={selectedProject} ui={ui} onClose={handleCloseModal} />
     </section>
   );
 }

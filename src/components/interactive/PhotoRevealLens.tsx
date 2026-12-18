@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, TouchEvent } from 'react';
-import type { PhotoRevealConfig } from '../../data/cvData';
+import type { PhotoRevealConfig, UIStrings } from '../../data/cvData';
 import { hasPublicAsset } from '../../data/assetPaths';
+import { CadRegistrationMarks } from '../hud/CadRegistrationMarks';
 import { BlueprintPortraitFallback, RealPortraitFallback } from './PhotoFallbackVisuals';
 
 interface PhotoRevealLensProps {
   readonly config: PhotoRevealConfig;
+  readonly ui: UIStrings['photoReveal'];
 }
 
 interface LensCSSProperties extends CSSProperties {
@@ -24,7 +26,7 @@ const INITIAL_LENS_STYLE: LensCSSProperties = {
   '--lens-r': '0px',
 };
 
-export function PhotoRevealLens({ config }: PhotoRevealLensProps) {
+export function PhotoRevealLens({ config, ui }: PhotoRevealLensProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const rafIdRef = useRef<number | null>(null);
   const pendingCoordsRef = useRef<{ x: number; y: number } | null>(null);
@@ -131,12 +133,8 @@ export function PhotoRevealLens({ config }: PhotoRevealLensProps) {
   const showReticle = mode === 'blueprint' && isScanning;
 
   return (
-    <div className="blueprint-card relative overflow-hidden rounded-lg p-3">
-      {/* Corner brackets */}
-      <span className="pointer-events-none absolute top-0 left-0 z-10 h-4 w-4 border-t-2 border-l-2 border-accent-primary" />
-      <span className="pointer-events-none absolute top-0 right-0 z-10 h-4 w-4 border-t-2 border-r-2 border-accent-primary" />
-      <span className="pointer-events-none absolute bottom-0 left-0 z-10 h-4 w-4 border-b-2 border-l-2 border-accent-primary" />
-      <span className="pointer-events-none absolute right-0 bottom-0 z-10 h-4 w-4 border-r-2 border-b-2 border-accent-primary" />
+    <div className="blueprint-card relative overflow-hidden rounded-lg p-3.5">
+      <CadRegistrationMarks offset="tight" />
 
       {/* 4:5 Interactive Stage */}
       <div
@@ -216,12 +214,12 @@ export function PhotoRevealLens({ config }: PhotoRevealLensProps) {
           className="absolute inset-x-3 bottom-3 z-20 flex items-center justify-center gap-2 rounded border border-blueprint-border bg-canvas/90 px-2.5 py-1.5 backdrop-blur-sm xl:justify-between"
         >
           <span className="hidden truncate font-mono text-[10px] font-medium tracking-[0.14em] text-accent-primary xl:inline">
-            {config.scanLabel}
+            {ui.sheetTag} · {config.scanLabel}
           </span>
 
           <div
             role="group"
-            aria-label="Portrait display mode"
+            aria-label={ui.modeGroupAria}
             className="inline-flex shrink-0 items-center rounded border border-blueprint-border bg-surface p-0.5 font-mono text-[11px] tracking-[0.12em] lg:text-[10px]"
           >
             <button

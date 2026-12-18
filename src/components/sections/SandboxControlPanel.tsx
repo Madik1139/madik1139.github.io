@@ -1,8 +1,9 @@
 import { Layers, RotateCcw, Scan, SlidersHorizontal } from 'lucide-react';
-import type { SandboxData, SandboxHighlightLayer } from '../../data/cvData';
+import type { SandboxData, SandboxHighlightLayer, UIStrings } from '../../data/cvData';
 
 interface SandboxControlPanelProps {
   readonly sandbox: SandboxData;
+  readonly ui: UIStrings['sandbox'];
   readonly explodePercent: number;
   readonly wireframe: boolean;
   readonly highlightedLayer: SandboxHighlightLayer;
@@ -14,7 +15,7 @@ interface SandboxControlPanelProps {
 }
 
 function getLayerActiveClasses(layer: SandboxHighlightLayer): string {
-  if (layer === 'frontend' || layer === 'infra') {
+  if (layer === 'logic' || layer === 'core') {
     return 'border-accent-secondary bg-accent-secondary/15 text-accent-secondary';
   }
   return 'border-accent-primary bg-accent-primary/15 text-accent-primary';
@@ -22,6 +23,7 @@ function getLayerActiveClasses(layer: SandboxHighlightLayer): string {
 
 export function SandboxControlPanel({
   sandbox,
+  ui,
   explodePercent,
   wireframe,
   highlightedLayer,
@@ -31,10 +33,13 @@ export function SandboxControlPanel({
   onHighlightChange,
   onReset,
 }: SandboxControlPanelProps) {
+  const activeOption =
+    sandbox.layerOptions.find((item) => item.id === highlightedLayer) ?? sandbox.layerOptions[0];
+
   return (
     <div
       className="mt-3 rounded-lg border border-blueprint-border bg-surface/90 p-3.5 backdrop-blur-md sm:p-4"
-      aria-label="ModularCore diagnostic controls"
+      aria-label={ui.controlsAria}
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(140px,1fr)_minmax(216px,1.35fr)_minmax(344px,2.3fr)_auto] lg:items-end">
         {/* 1. Explode Factor Slider (0% - 100%) */}
@@ -45,7 +50,7 @@ export function SandboxControlPanel({
               className="inline-flex items-center gap-1.5 text-ink-secondary"
             >
               <SlidersHorizontal
-                className="h-3.5 w-3.5 text-accent-secondary"
+                className="h-3.5 w-3.5 text-accent-primary"
                 strokeWidth={1.5}
                 aria-hidden="true"
               />
@@ -64,11 +69,11 @@ export function SandboxControlPanel({
               max={100}
               step={1}
               value={explodePercent}
-              aria-valuetext={`${explodePercent} percent plate separation`}
+              aria-valuetext={`${explodePercent}%`}
               onChange={(event) => onExplodeChange(Number(event.target.value))}
               className="sandbox-range w-full cursor-pointer"
               style={{
-                background: `linear-gradient(to right, #F59E0B 0%, #F59E0B ${explodePercent}%, rgba(148, 163, 184, 0.25) ${explodePercent}%, rgba(148, 163, 184, 0.25) 100%)`,
+                background: `linear-gradient(to right, var(--accent-primary) 0%, var(--accent-primary) ${explodePercent}%, rgba(148, 163, 184, 0.25) ${explodePercent}%, rgba(148, 163, 184, 0.25) 100%)`,
               }}
             />
           </div>
@@ -78,25 +83,25 @@ export function SandboxControlPanel({
         <div>
           <div className="mb-1.5 flex items-center justify-between font-mono text-[11px] tracking-[0.12em] text-ink-secondary">
             <span>{sandbox.modeLabel}</span>
-            <span className="text-[10px] text-accent-secondary">Shell_Outer</span>
+            <span className="text-[10px] text-accent-primary">Shell_Outer</span>
           </div>
           <div
             role="group"
-            aria-label="Shell_Outer display mode"
+            aria-label={ui.shellModeAria}
             className="grid grid-cols-2 gap-1.5"
           >
             <button
               type="button"
               aria-pressed={wireframe}
               onClick={() => onWireframeChange(true)}
-              className={`inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded border px-2.5 font-mono text-[11px] font-medium tracking-[0.08em] transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-secondary sm:h-10 ${
+              className={`inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded border px-2.5 font-mono text-[11px] font-medium tracking-[0.08em] transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary sm:h-10 ${
                 wireframe
-                  ? 'border-accent-secondary bg-accent-secondary/15 text-accent-secondary'
+                  ? 'border-accent-primary bg-accent-primary/15 text-accent-primary'
                   : 'border-blueprint-border bg-canvas/85 text-ink-secondary hover:border-blueprint-active hover:bg-surface-elevated hover:text-ink-primary'
               }`}
             >
               <Scan className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-              <span>WIREFRAME</span>
+              <span>{ui.wireframeLabel}</span>
             </button>
             <button
               type="button"
@@ -109,7 +114,7 @@ export function SandboxControlPanel({
               }`}
             >
               <Layers className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-              <span>SOLID</span>
+              <span>{ui.solidLabel}</span>
             </button>
           </div>
         </div>
@@ -119,13 +124,12 @@ export function SandboxControlPanel({
           <div className="mb-1.5 flex items-center justify-between font-mono text-[11px] tracking-[0.12em] text-ink-secondary">
             <span>{sandbox.layerLabel}</span>
             <span className="text-[10px] text-accent-primary">
-              {sandbox.layerOptions.find((item) => item.id === highlightedLayer)?.meshName ??
-                'ModularCore_Root'}
+              {activeOption?.displayTarget ?? 'ASSEMBLY_ROOT'}
             </span>
           </div>
           <div
             role="group"
-            aria-label="Highlight ModularCore layer"
+            aria-label={ui.layerHighlightAria}
             className="grid grid-cols-3 gap-1.5 sm:flex sm:items-center"
           >
             {sandbox.layerOptions.map((option) => {
@@ -149,19 +153,19 @@ export function SandboxControlPanel({
           </div>
         </div>
 
-        {/* 4. Inline Reset Control (aligned on the same baseline to maximize viewport height) */}
+        {/* 4. Inline Reset Control */}
         <div className="sm:col-span-2 lg:col-span-1">
           <div
             aria-hidden="true"
             className="mb-1.5 hidden font-mono text-[11px] tracking-[0.12em] text-ink-secondary lg:block"
           >
-            ORIENTATION
+            {ui.orientationLabel}
           </div>
           <button
             type="button"
             onClick={onReset}
-            aria-label="Reset camera orientation, pan, zoom, and diagnostic controls"
-            title="Reset camera orientation, pan, zoom, and diagnostic controls"
+            aria-label={ui.resetAria}
+            title={ui.resetAria}
             className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded border border-blueprint-active bg-canvas/90 px-3.5 font-mono text-[11px] font-semibold tracking-[0.1em] text-accent-primary transition-colors duration-200 ease-mechanical hover:bg-accent-primary hover:text-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10 lg:w-auto"
           >
             <RotateCcw className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
@@ -171,7 +175,7 @@ export function SandboxControlPanel({
       </div>
 
       {reducedMotion && (
-        <p className="mt-2.5 border-t border-blueprint-border pt-2 font-mono text-[10px] tracking-[0.1em] text-accent-secondary">
+        <p className="mt-2.5 border-t border-blueprint-border pt-2 font-mono text-[10px] tracking-[0.1em] text-accent-primary">
           {sandbox.reducedMotionNote}
         </p>
       )}

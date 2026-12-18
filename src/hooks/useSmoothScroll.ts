@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
@@ -109,6 +109,22 @@ export function useSmoothScroll(
   chapters: readonly ChapterMeta[],
   reducedMotion: boolean
 ): void {
+  const chaptersStructureKey = chapters
+    .map((chapter) => `${chapter.id}:${chapter.scrollTarget}`)
+    .join('|');
+
+  const stableChapters = useMemo(
+    () =>
+      chaptersStructureKey
+        .split('|')
+        .filter(Boolean)
+        .map((entry) => {
+          const [id = '', rawTarget = '0'] = entry.split(':');
+          return { id, scrollTarget: Number(rawTarget) };
+        }),
+    [chaptersStructureKey]
+  );
+
   useEffect(() => {
     let lenis: Lenis | null = null;
     let tickerCallback: ((time: number) => void) | null = null;
@@ -185,10 +201,10 @@ export function useSmoothScroll(
       setupLenis();
     }
 
-    setMaxChapterIndex(Math.max(0, chapters.length - 1));
+    setMaxChapterIndex(Math.max(0, stableChapters.length - 1));
 
     const anchors: ChapterAnchor[] = [];
-    chapters.forEach((chapter, index) => {
+    stableChapters.forEach((chapter, index) => {
       const element = document.getElementById(chapter.id);
       if (element) {
         anchors.push({
@@ -375,5 +391,5 @@ export function useSmoothScroll(
       ctx.revert();
       teardownLenis();
     };
-  }, [chapters, reducedMotion]);
+  }, [stableChapters, reducedMotion]);
 }

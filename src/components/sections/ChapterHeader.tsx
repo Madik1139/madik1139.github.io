@@ -15,7 +15,7 @@ export function ChapterHeader({
 
   return (
     <div className={`flex flex-col gap-3 ${alignmentClass}`}>
-      <div className="inline-flex items-center gap-2.5 font-mono text-xs font-medium tracking-[0.16em] text-accent-secondary">
+      <div className="inline-flex items-center gap-2.5 font-mono text-xs font-medium tracking-[0.16em] text-ink-secondary">
         <span className="text-accent-primary">{chapter.code} //</span>
         <span>{chapter.blueprintSubtitle}</span>
       </div>

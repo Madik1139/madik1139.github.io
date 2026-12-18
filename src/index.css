@@ -6,8 +6,8 @@
   --bg-canvas-rgb: 15 23 42;
   --bg-surface-rgb: 30 41 59;
   --bg-surface-elevated-rgb: 39 53 73;
-  --accent-primary-rgb: 245 158 11;
-  --accent-secondary-rgb: 56 189 248;
+  --accent-primary-rgb: 56 189 248;
+  --accent-secondary-rgb: 245 158 11;
   --text-primary-rgb: 241 245 249;
   --text-secondary-rgb: 148 163 184;
   --status-live-rgb: 16 185 129;
@@ -16,9 +16,9 @@
   --bg-surface: #1E293B;
   --bg-surface-elevated: #273549;
   --border-subtle: rgba(148, 163, 184, 0.18);
-  --border-active: rgba(245, 158, 11, 0.55);
-  --accent-primary: #F59E0B;
-  --accent-secondary: #38BDF8;
+  --border-active: rgba(56, 189, 248, 0.55);
+  --accent-primary: #38BDF8;
+  --accent-secondary: #F59E0B;
   --text-primary: #F1F5F9;
   --text-secondary: #94A3B8;
   --status-live: #10B981;
@@ -56,7 +56,7 @@
   }
 
   html::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(245, 158, 11, 0.8);
+    background-color: rgba(56, 189, 248, 0.8);
   }
 
   html::-webkit-scrollbar-thumb:active {
@@ -219,7 +219,8 @@
   nav,
   canvas,
   #sandbox,
-  .fixed {
+  .fixed,
+  .no-print {
     display: none !important;
   }
 
@@ -233,6 +234,14 @@
     padding-top: 16px !important;
     padding-bottom: 16px !important;
     break-inside: avoid;
+  }
+
+  #projects .projects-print-track {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    transform: none !important;
+    gap: 12px !important;
   }
 
   .blueprint-card {

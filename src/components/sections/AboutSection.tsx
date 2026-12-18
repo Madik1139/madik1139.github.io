@@ -1,13 +1,14 @@
-import type { ChapterMeta, ProfileData } from '../../data/cvData';
+import type { ChapterMeta, ProfileData, UIStrings } from '../../data/cvData';
 import { PhotoRevealLens } from '../interactive/PhotoRevealLens';
 import { ChapterHeader } from './ChapterHeader';
 
 interface AboutSectionProps {
   readonly chapter: ChapterMeta;
   readonly profile: ProfileData;
+  readonly photoRevealUi: UIStrings['photoReveal'];
 }
 
-export function AboutSection({ chapter, profile }: AboutSectionProps) {
+export function AboutSection({ chapter, profile, photoRevealUi }: AboutSectionProps) {
   const { about } = profile;
 
   return (
@@ -54,7 +55,7 @@ export function AboutSection({ chapter, profile }: AboutSectionProps) {
 
           {/* 4:5 Interactive Photo Reveal Lens */}
           <div className="md:col-span-5">
-            <PhotoRevealLens config={about.photoReveal} />
+            <PhotoRevealLens config={about.photoReveal} ui={photoRevealUi} />
           </div>
         </div>
       </div>

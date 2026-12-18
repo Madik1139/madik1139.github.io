@@ -1,8 +1,8 @@
 import type { SandboxHighlightLayer, SkillHighlightLayer } from '../data/cvData';
 
 export interface SandboxState {
-  active: boolean; // True when visitor is inside Chapter 06 diagnostic sandbox
-  fullscreen: boolean; // True when Chapter 06 diagnostic sandbox is expanded fullscreen
+  active: boolean; // True when visitor is inside Chapter 06 3D assembly lab
+  fullscreen: boolean; // True when Chapter 06 3D assembly lab is expanded fullscreen
   explodeFactor: number; // 0.0 -> 1.0 manual plate separation
   wireframe: boolean; // true = WIREFRAME, false = SOLID
   highlightedLayer: SandboxHighlightLayer; // 'all' | 'frontend' | 'logic' | 'infra' | 'core'
@@ -37,7 +37,7 @@ export type ScrollLockHandler = (locked: boolean) => void;
 export type ChapterChangeListener = (chapterIndex: number) => void;
 export type StoreSignalListener = () => void;
 
-export const DEFAULT_PROJECT_ACCENT = '#F59E0B';
+export const DEFAULT_PROJECT_ACCENT = '#38BDF8';
 export const DEFAULT_SANDBOX_EXPLODE = 0.35;
 export const DEFAULT_SANDBOX_WHEEL_ZOOM = false;
 

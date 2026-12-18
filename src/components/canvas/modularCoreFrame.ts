@@ -525,7 +525,7 @@ export function animateModularCoreFrame(
     dt,
     snap
   );
-  // Live-signal peak resonance (Chapter 05 OPEN SIGNAL when monolith is sealed at high coreEmissive)
+  // Peak core resonance (Chapter 05 Contact / Direct Inquiry when monolith is sealed at high coreEmissive)
   const liveSignalBoost = isSandbox ? 0 : smoothstep01((sample.coreEmissive - 1.45) / 0.75);
 
   updateSolidSurfaceMaterial(

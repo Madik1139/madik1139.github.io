@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { ArrowDown, Check, Copy, Github, Globe, Linkedin, Mail } from 'lucide-react';
-import type { ChapterMeta, ContactData, ContactLink } from '../../data/cvData';
+import type { ChapterMeta, ContactData, ContactLink, UIStrings } from '../../data/cvData';
 import { getPrefersReducedMotion } from '../../hooks/useReducedMotion';
 import { scrollToTarget } from '../../state/scrollStore';
+import { CadRegistrationMarks } from '../hud/CadRegistrationMarks';
 import { ChapterHeader } from './ChapterHeader';
 
 interface ContactSectionProps {
   readonly chapter: ChapterMeta;
   readonly contact: ContactData;
+  readonly ui: UIStrings['contact'];
 }
 
 const COPY_FEEDBACK_MS = 2200;
@@ -41,17 +43,17 @@ async function copyTextToClipboard(value: string): Promise<boolean> {
 function ContactPlatformIcon({ platform }: { readonly platform: ContactLink['platform'] }) {
   switch (platform) {
     case 'github':
-      return <Github className="h-4 w-4 text-accent-secondary" strokeWidth={1.5} aria-hidden="true" />;
+      return <Github className="h-4 w-4 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />;
     case 'linkedin':
-      return <Linkedin className="h-4 w-4 text-accent-secondary" strokeWidth={1.5} aria-hidden="true" />;
+      return <Linkedin className="h-4 w-4 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />;
     case 'email':
       return <Mail className="h-4 w-4 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />;
     default:
-      return <Globe className="h-4 w-4 text-accent-secondary" strokeWidth={1.5} aria-hidden="true" />;
+      return <Globe className="h-4 w-4 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />;
   }
 }
 
-export function ContactSection({ chapter, contact }: ContactSectionProps) {
+export function ContactSection({ chapter, contact, ui }: ContactSectionProps) {
   const [copied, setCopied] = useState(false);
   const resetTimerRef = useRef<number | null>(null);
 
@@ -101,16 +103,17 @@ export function ContactSection({ chapter, contact }: ContactSectionProps) {
         </div>
 
         <div className="blueprint-card relative mt-10 rounded-lg p-6 sm:p-10 lg:mt-20">
-          {/* Corner brackets */}
-          <span className="pointer-events-none absolute top-0 left-0 h-4 w-4 border-t-2 border-l-2 border-accent-primary" />
-          <span className="pointer-events-none absolute top-0 right-0 h-4 w-4 border-t-2 border-r-2 border-accent-primary" />
-          <span className="pointer-events-none absolute bottom-0 left-0 h-4 w-4 border-b-2 border-l-2 border-accent-primary" />
-          <span className="pointer-events-none absolute right-0 bottom-0 h-4 w-4 border-r-2 border-b-2 border-accent-primary" />
+          <CadRegistrationMarks offset="normal" />
 
           <div className="mx-auto max-w-2xl text-center">
-            <div className="inline-flex items-center gap-2 rounded border border-blueprint-border bg-surface px-3 py-1 font-mono text-[11px] tracking-[0.14em] text-ink-primary">
-              <span className="h-2 w-2 rounded-full bg-status-live" aria-hidden="true" />
-              <span>CORE_SIGNAL // LIVE PRODUCTION STATE</span>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <div className="inline-flex items-center gap-2 rounded border border-blueprint-border bg-surface px-3 py-1 font-mono text-[11px] tracking-[0.14em] text-ink-primary">
+                <span className="h-2 w-2 rounded-full bg-status-live" aria-hidden="true" />
+                <span>{ui.statusBadge}</span>
+              </div>
+              <span className="rounded border border-blueprint-border/60 bg-canvas/70 px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] text-ink-secondary">
+                {ui.sheetTag}
+              </span>
             </div>
 
             <h3 className="mt-5 text-2xl font-bold leading-tight text-ink-primary sm:text-3xl">
@@ -130,7 +133,7 @@ export function ContactSection({ chapter, contact }: ContactSectionProps) {
               <button
                 type="button"
                 onClick={handleCopyEmail}
-                className={`inline-flex h-11 items-center justify-center gap-2 rounded border px-4 font-mono text-xs font-semibold tracking-[0.1em] transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10 ${
+                className={`no-print inline-flex h-11 items-center justify-center gap-2 rounded border px-4 font-mono text-xs font-semibold tracking-[0.1em] transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10 ${
                   copied
                     ? 'border-status-live bg-status-live/15 text-status-live'
                     : 'border-blueprint-border bg-surface text-ink-primary hover:border-blueprint-active hover:text-accent-primary'
@@ -150,15 +153,15 @@ export function ContactSection({ chapter, contact }: ContactSectionProps) {
 
               <a
                 href={`mailto:${contact.email}`}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded border border-accent-primary bg-accent-primary px-4 font-mono text-xs font-semibold tracking-[0.1em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10"
+                className="no-print inline-flex h-11 items-center justify-center gap-2 rounded border border-accent-primary bg-accent-primary px-4 font-mono text-xs font-semibold tracking-[0.1em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10"
               >
                 <Mail className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                <span>SEND EMAIL</span>
+                <span>{ui.sendEmailLabel}</span>
               </a>
             </div>
 
             <span className="sr-only" role="status" aria-live="polite">
-              {copied ? `${contact.email} copied to clipboard.` : ''}
+              {copied ? `${contact.email} ${ui.copiedAriaSuffix}` : ''}
             </span>
           </div>
 
@@ -187,16 +190,16 @@ export function ContactSection({ chapter, contact }: ContactSectionProps) {
           </ul>
 
           {/* Transition Cue to Chapter 06 Interactive 3D Lab */}
-          <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-blueprint-border pt-5 sm:flex-row">
+          <div className="no-print mt-8 flex flex-col items-center justify-between gap-3 border-t border-blueprint-border pt-5 sm:flex-row">
             <p className="font-mono text-[11px] tracking-[0.12em] text-ink-secondary">
-              NEXT // INTERACTIVE 3D DIAGNOSTIC SANDBOX
+              {ui.nextLabCue}
             </p>
             <a
               href="#sandbox"
               onClick={handleJumpToSandbox}
               className="inline-flex h-11 items-center gap-2 rounded border border-blueprint-border bg-surface px-4 font-mono text-xs tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary sm:h-10"
             >
-              <span>INSPECT 3D CORE</span>
+              <span>{ui.inspectLabLabel}</span>
               <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
             </a>
           </div>

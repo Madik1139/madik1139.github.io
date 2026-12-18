@@ -72,8 +72,8 @@ export function StaticBlueprintFallback() {
           points="320,256 444,328 320,400 196,328"
           fill="#1E293B"
           fillOpacity="0.72"
-          stroke="#F59E0B"
-          strokeOpacity="0.6"
+          stroke="#38BDF8"
+          strokeOpacity="0.65"
           strokeWidth="1.25"
         />
 
@@ -109,8 +109,8 @@ export function StaticBlueprintFallback() {
           letterSpacing="1.6"
         >
           <text x="456" y="218">SHELL_OUTER</text>
-          <text x="456" y="246" fill="rgba(56, 189, 248, 0.7)">LAYER_FRONTEND</text>
-          <text x="456" y="332" fill="rgba(245, 158, 11, 0.75)">CORE_SIGNAL</text>
+          <text x="456" y="246" fill="rgba(56, 189, 248, 0.78)">LAYER_FRONTEND</text>
+          <text x="456" y="332" fill="rgba(56, 189, 248, 0.85)">ASSEMBLY_CORE</text>
           <text x="456" y="420">LAYER_INFRA</text>
         </g>
       </svg>

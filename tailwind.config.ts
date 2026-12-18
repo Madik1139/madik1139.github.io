@@ -23,7 +23,7 @@ const config: Config = {
         },
         blueprint: {
           border: 'rgb(148 163 184 / calc(0.18 * <alpha-value>))',
-          active: 'rgb(245 158 11 / calc(0.55 * <alpha-value>))',
+          active: 'rgb(var(--accent-primary-rgb) / calc(0.55 * <alpha-value>))',
         },
       },
       fontFamily: {

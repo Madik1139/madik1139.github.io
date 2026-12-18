@@ -1,19 +1,22 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
-import { ArrowDown, Download, MapPin } from 'lucide-react';
+import { ArrowDown, Download, MapPin, Printer } from 'lucide-react';
 import { hasPublicAsset } from '../../data/assetPaths';
-import type { ChapterMeta, ProfileData } from '../../data/cvData';
+import type { ChapterMeta, ProfileData, UIStrings } from '../../data/cvData';
 import { getPrefersReducedMotion } from '../../hooks/useReducedMotion';
 import { scrollToTarget, setHeroStageElement } from '../../state/scrollStore';
+import { CadRegistrationMarks } from '../hud/CadRegistrationMarks';
 
 interface HeroSectionProps {
   readonly chapter: ChapterMeta;
   readonly profile: ProfileData;
+  readonly ui: UIStrings['hero'];
   readonly webglSupported?: boolean;
 }
 
 export function HeroSection({
   chapter,
   profile,
+  ui,
   webglSupported = true,
 }: HeroSectionProps) {
   const hasResumePdf = hasPublicAsset(profile.resumePdf.url);
@@ -41,17 +44,14 @@ export function HeroSection({
         {/* Mobile / Tablet: Transparent 3D preview window so the wireframe core is visible above the fold */}
         <div
           aria-hidden="true"
-          className="relative flex h-40 w-full items-start justify-between rounded-lg border border-blueprint-border/50 p-3 sm:h-48 lg:hidden"
+          className="relative flex h-40 w-full items-start justify-between rounded-lg border border-blueprint-border/50 p-3.5 sm:h-48 lg:hidden"
         >
-          <span className="pointer-events-none absolute top-0 left-0 h-3.5 w-3.5 border-t-2 border-l-2 border-accent-primary" />
-          <span className="pointer-events-none absolute top-0 right-0 h-3.5 w-3.5 border-t-2 border-r-2 border-accent-primary" />
-          <span className="pointer-events-none absolute bottom-0 left-0 h-3.5 w-3.5 border-b-2 border-l-2 border-accent-primary" />
-          <span className="pointer-events-none absolute right-0 bottom-0 h-3.5 w-3.5 border-r-2 border-b-2 border-accent-primary" />
+          <CadRegistrationMarks offset="tight" />
           <span className="rounded border border-blueprint-border/60 bg-canvas/80 px-2 py-0.5 font-mono text-[10px] tracking-[0.14em] text-ink-secondary backdrop-blur-sm">
-            CORE_STAGE
+            {ui.mobileStageLabel}
           </span>
-          <span className="rounded border border-blueprint-border/60 bg-canvas/80 px-2 py-0.5 font-mono text-[10px] tracking-[0.14em] text-accent-secondary backdrop-blur-sm">
-            {webglSupported ? 'WIREFRAME_LIVE' : 'STATIC_BLUEPRINT'}
+          <span className="rounded border border-blueprint-border/60 bg-canvas/80 px-2 py-0.5 font-mono text-[10px] tracking-[0.14em] text-accent-primary backdrop-blur-sm">
+            {webglSupported ? ui.webglLiveLabel : ui.staticBlueprintLabel}
           </span>
         </div>
 
@@ -59,23 +59,23 @@ export function HeroSection({
         <div className="flex flex-col items-start gap-6 rounded-lg bg-canvas/75 p-4 backdrop-blur-sm sm:p-6 lg:col-span-7 lg:rounded-none lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
           <div className="inline-flex flex-wrap items-center gap-3 font-mono text-xs font-medium tracking-[0.16em]">
             <span className="text-accent-primary">{chapter.code} //</span>
-            <span className="text-accent-secondary">{chapter.blueprintSubtitle}</span>
+            <span className="text-ink-secondary">{chapter.blueprintSubtitle}</span>
           </div>
 
           <div className="space-y-4">
             <h1
               id="hero-heading"
-              className="text-[2.5rem] font-bold leading-[1.05] tracking-tight text-ink-primary sm:text-[3.25rem] lg:text-[4rem]"
+              className="text-[2.25rem] font-bold leading-[1.06] tracking-tight text-ink-primary sm:text-[3.1rem] lg:text-[3.75rem]"
             >
               {profile.fullName}
             </h1>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs tracking-[0.12em] text-ink-secondary sm:text-sm">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs tracking-[0.1em] text-ink-secondary sm:text-sm">
               <span className="text-ink-primary">{profile.role}</span>
               <span aria-hidden="true" className="hidden text-blueprint-border sm:inline">
                 |
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 text-accent-secondary" strokeWidth={1.5} aria-hidden="true" />
+                <MapPin className="h-3.5 w-3.5 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />
                 {profile.location}
               </span>
             </div>
@@ -91,7 +91,7 @@ export function HeroSection({
               onClick={handleInspectProfile}
               className="inline-flex h-11 items-center gap-2 rounded border border-accent-primary bg-accent-primary px-4 font-mono text-xs font-semibold tracking-[0.1em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:h-10"
             >
-              <span>INSPECT PROFILE</span>
+              <span>{ui.inspectProfileLabel}</span>
               <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
             </a>
 
@@ -107,13 +107,11 @@ export function HeroSection({
             ) : (
               <button
                 type="button"
-                disabled
-                aria-disabled="true"
-                title="Add public/assets/cv-resume.pdf to enable PDF download"
-                className="inline-flex h-11 cursor-not-allowed items-center gap-2 rounded border border-blueprint-border bg-surface/60 px-4 font-mono text-xs font-medium tracking-[0.1em] text-ink-secondary opacity-70 sm:h-10"
+                onClick={() => window.print()}
+                className="inline-flex h-11 items-center gap-2 rounded border border-blueprint-border bg-surface/75 px-4 font-mono text-xs font-medium tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:bg-surface-elevated hover:text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10"
               >
-                <Download className="h-3.5 w-3.5 text-ink-secondary" strokeWidth={1.5} aria-hidden="true" />
-                <span>{profile.resumePdf.buttonLabel.toUpperCase()}</span>
+                <Printer className="h-3.5 w-3.5 text-accent-primary" strokeWidth={1.5} aria-hidden="true" />
+                <span>{profile.resumePdf.printFallbackLabel.toUpperCase()}</span>
               </button>
             )}
           </div>
@@ -128,16 +126,12 @@ export function HeroSection({
         {/* Right: Transparent Technical Reticle framing the live 3D Modular Core (desktop only) */}
         <div className="hidden lg:col-span-5 lg:block">
           <div className="relative rounded-lg border border-blueprint-border/50 bg-transparent p-4">
-            {/* Corner brackets */}
-            <span className="pointer-events-none absolute top-0 left-0 h-4 w-4 border-t-2 border-l-2 border-accent-primary" />
-            <span className="pointer-events-none absolute top-0 right-0 h-4 w-4 border-t-2 border-r-2 border-accent-primary" />
-            <span className="pointer-events-none absolute bottom-0 left-0 h-4 w-4 border-b-2 border-l-2 border-accent-primary" />
-            <span className="pointer-events-none absolute right-0 bottom-0 h-4 w-4 border-r-2 border-b-2 border-accent-primary" />
+            <CadRegistrationMarks offset="tight" />
 
             <div className="flex items-center justify-between rounded border border-blueprint-border/60 bg-canvas/80 px-3 py-1.5 font-mono text-[11px] tracking-[0.14em] text-ink-secondary backdrop-blur-sm">
-              <span>VIEWPORT // CORE_STAGE</span>
-              <span className="text-accent-secondary">
-                {webglSupported ? 'WEBGL_LIVE' : 'STATIC_BLUEPRINT'}
+              <span>{ui.desktopStageLabel}</span>
+              <span className="text-accent-primary">
+                {webglSupported ? ui.webglLiveLabel : ui.staticBlueprintLabel}
               </span>
             </div>
 
@@ -147,10 +141,15 @@ export function HeroSection({
               aria-hidden="true"
               className="relative mt-4 h-[320px] w-full rounded border border-dashed border-blueprint-border/60 xl:h-[360px]"
             >
-              <span className="pointer-events-none absolute top-0 left-1/2 h-2.5 w-px -translate-x-1/2 bg-accent-secondary/50" />
-              <span className="pointer-events-none absolute bottom-0 left-1/2 h-2.5 w-px -translate-x-1/2 bg-accent-secondary/50" />
-              <span className="pointer-events-none absolute top-1/2 left-0 h-px w-2.5 -translate-y-1/2 bg-accent-secondary/50" />
-              <span className="pointer-events-none absolute top-1/2 right-0 h-px w-2.5 -translate-y-1/2 bg-accent-secondary/50" />
+              <span className="pointer-events-none absolute top-0 left-1/2 h-2.5 w-px -translate-x-1/2 bg-accent-primary/55" />
+              <span className="pointer-events-none absolute bottom-0 left-1/2 h-2.5 w-px -translate-x-1/2 bg-accent-primary/55" />
+              <span className="pointer-events-none absolute top-1/2 left-0 h-px w-2.5 -translate-y-1/2 bg-accent-primary/55" />
+              <span className="pointer-events-none absolute top-1/2 right-0 h-px w-2.5 -translate-y-1/2 bg-accent-primary/55" />
+            </div>
+
+            <div className="mt-2.5 flex items-center justify-between px-1 font-mono text-[10px] tracking-[0.14em] text-ink-secondary/80">
+              <span>{ui.sheetTag}</span>
+              <span>MODULAR_CORE</span>
             </div>
           </div>
         </div>

@@ -66,7 +66,7 @@ export function BlueprintPortraitFallback() {
         <circle cx="400" cy="490" r="4" />
         <circle cx="270" cy="360" r="4" />
         <circle cx="530" cy="360" r="4" />
-        <circle cx="400" cy="566" r="5" fill="#F59E0B" />
+        <circle cx="400" cy="566" r="5" fill="#38BDF8" />
       </g>
 
       {/* Monospace blueprint annotations */}
@@ -104,16 +104,16 @@ export function RealPortraitFallback() {
       <rect width="800" height="1000" fill="url(#real-studio-bg)" />
 
       {/* Subtle architectural bands */}
-      <rect x="48" y="48" width="704" height="904" fill="none" stroke="rgba(245, 158, 11, 0.4)" strokeWidth="2" />
-      <line x1="48" y1="168" x2="752" y2="168" stroke="rgba(245, 158, 11, 0.2)" strokeWidth="1" />
+      <rect x="48" y="48" width="704" height="904" fill="none" stroke="rgba(56, 189, 248, 0.45)" strokeWidth="2" />
+      <line x1="48" y1="168" x2="752" y2="168" stroke="rgba(56, 189, 248, 0.25)" strokeWidth="1" />
 
-      {/* Solid portrait silhouette with industrial amber rim */}
-      <circle cx="400" cy="360" r="134" fill="url(#real-silhouette)" stroke="#F59E0B" strokeWidth="4" />
+      {/* Solid portrait silhouette with blueprint cyan rim */}
+      <circle cx="400" cy="360" r="134" fill="url(#real-silhouette)" stroke="#38BDF8" strokeWidth="3.5" />
       <path
         d="M 168 852 C 188 648 278 566 400 566 C 522 566 612 648 632 852 Z"
         fill="url(#real-silhouette)"
-        stroke="#F59E0B"
-        strokeWidth="4"
+        stroke="#38BDF8"
+        strokeWidth="3.5"
       />
 
       {/* Precision visor accent */}
@@ -123,19 +123,19 @@ export function RealPortraitFallback() {
         width="164"
         height="34"
         rx="4"
-        fill="rgba(245, 158, 11, 0.16)"
-        stroke="#F59E0B"
+        fill="rgba(56, 189, 248, 0.16)"
+        stroke="#38BDF8"
         strokeWidth="2"
       />
       <circle cx="400" cy="566" r="7" fill="#10B981" />
 
       {/* Live state annotations */}
       <g fontFamily="'JetBrains Mono', monospace" letterSpacing="3">
-        <text x="72" y="96" fill="#F59E0B" fontSize="20">
+        <text x="72" y="96" fill="#38BDF8" fontSize="20">
           LAYER_02 // LIVE_OPTICAL_FEED
         </text>
-        <text x="72" y="128" fill="#F1F5F9" fontSize="16">
-          [TODO: REPLACE WITH photo-real.webp]
+        <text x="72" y="128" fill="#94A3B8" fontSize="16">
+          OPTICAL_FEED // PLACEHOLDER (800x1000)
         </text>
       </g>
     </svg>

@@ -9,12 +9,14 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import type { SandboxData } from '../../data/cvData';
+import type { SandboxData, UIStrings } from '../../data/cvData';
+import { CadRegistrationMarks } from '../hud/CadRegistrationMarks';
 
 interface SandboxViewportStageProps {
   readonly stageRef: Ref<HTMLDivElement>;
   readonly sandbox: SandboxData;
-  readonly activeMeshName: string;
+  readonly ui: UIStrings['sandbox'];
+  readonly activeDisplayTarget: string;
   readonly isFullscreen: boolean;
   readonly isTouchFirst: boolean;
   readonly touchControlEnabled: boolean;
@@ -31,7 +33,8 @@ interface SandboxViewportStageProps {
 export function SandboxViewportStage({
   stageRef,
   sandbox,
-  activeMeshName,
+  ui,
+  activeDisplayTarget,
   isFullscreen,
   isTouchFirst,
   touchControlEnabled,
@@ -47,9 +50,9 @@ export function SandboxViewportStage({
   const dragHint = isTouchFirst
     ? touchControlEnabled || isFullscreen
       ? sandbox.dragHintMobileActive
-      : 'SCROLL SAFE VIEWPORT'
+      : ui.mobileSafeLabel
     : isFullscreen
-      ? `${sandbox.dragHintDesktop} • ESC EXIT`
+      ? `${sandbox.dragHintDesktop} ${ui.escExitSuffix}`
       : sandbox.dragHintDesktop;
 
   return (
@@ -80,42 +83,40 @@ export function SandboxViewportStage({
         touchAction: isTouchFirst && !touchControlEnabled && !isFullscreen ? 'pan-y' : undefined,
       }}
     >
-      {/* Corner Brackets */}
-      <span className="pointer-events-none absolute top-0 left-0 h-4 w-4 border-t-2 border-l-2 border-accent-primary" />
-      <span className="pointer-events-none absolute top-0 right-0 h-4 w-4 border-t-2 border-r-2 border-accent-primary" />
-      <span className="pointer-events-none absolute bottom-0 left-0 h-4 w-4 border-b-2 border-l-2 border-accent-primary" />
-      <span className="pointer-events-none absolute right-0 bottom-0 h-4 w-4 border-r-2 border-b-2 border-accent-primary" />
+      <CadRegistrationMarks offset="tight" />
 
       {/* Subtle Reticle Midpoint Ticks */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-1/2 h-2.5 w-px -translate-x-1/2 bg-accent-secondary/50"
+        className="pointer-events-none absolute top-0 left-1/2 h-2.5 w-px -translate-x-1/2 bg-accent-primary/50"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-1/2 h-2.5 w-px -translate-x-1/2 bg-accent-secondary/50"
+        className="pointer-events-none absolute bottom-0 left-1/2 h-2.5 w-px -translate-x-1/2 bg-accent-primary/50"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-0 h-px w-2.5 -translate-y-1/2 bg-accent-secondary/50"
+        className="pointer-events-none absolute top-1/2 left-0 h-px w-2.5 -translate-y-1/2 bg-accent-primary/50"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 right-0 h-px w-2.5 -translate-y-1/2 bg-accent-secondary/50"
+        className="pointer-events-none absolute top-1/2 right-0 h-px w-2.5 -translate-y-1/2 bg-accent-primary/50"
       />
 
       {/* Top-Left Stage Label */}
-      <div className="pointer-events-none absolute top-3 left-3 flex h-11 items-center gap-2 rounded border border-blueprint-border bg-canvas/80 px-3 font-mono text-[10px] tracking-[0.12em] text-accent-secondary backdrop-blur-sm sm:h-10">
+      <div className="pointer-events-none absolute top-3.5 left-3.5 flex h-11 items-center gap-2 rounded border border-blueprint-border bg-canvas/80 px-3 font-mono text-[10px] tracking-[0.12em] text-accent-primary backdrop-blur-sm sm:h-10">
         <Move3d className="h-3.5 w-3.5 text-accent-primary" strokeWidth={1.5} />
         <span className="hidden sm:inline">
-          {isFullscreen ? 'DIAGNOSTIC_VIEWPORT // FULLSCREEN' : sandbox.stageLabel}
+          {isFullscreen ? ui.fullscreenStageLabel : sandbox.stageLabel}
         </span>
-        <span className="sm:hidden">{isFullscreen ? 'FULLSCREEN' : 'CORE_INSPECTOR'}</span>
+        <span className="sm:hidden">
+          {isFullscreen ? ui.fullscreenBadge : ui.compactStageLabel}
+        </span>
       </div>
 
       {/* Top-Right Viewport Controls (stop propagation so buttons never initiate orbit drag) */}
       <div
-        className="absolute top-3 right-3 flex items-center gap-1.5"
+        className="absolute top-3.5 right-3.5 flex items-center gap-1.5"
         onPointerDown={(event) => event.stopPropagation()}
       >
         {!isTouchFirst && !isFullscreen && (
@@ -123,7 +124,7 @@ export function SandboxViewportStage({
             type="button"
             aria-pressed={wheelZoomEnabled}
             onClick={onToggleWheelZoom}
-            title="Toggle mouse wheel 3D zoom inside the viewport (turn off to scroll the page over the viewport)"
+            title={ui.wheelZoomTitle}
             className={`inline-flex h-11 items-center gap-1.5 rounded border px-3 font-mono text-[10px] font-medium tracking-[0.1em] backdrop-blur-sm transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary sm:h-10 ${
               wheelZoomEnabled
                 ? 'border-accent-primary bg-accent-primary/20 text-accent-primary'
@@ -135,14 +136,14 @@ export function SandboxViewportStage({
             ) : (
               <Unlock className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
             )}
-            <span>{wheelZoomEnabled ? 'WHEEL ZOOM: ON' : 'WHEEL ZOOM: OFF'}</span>
+            <span>{wheelZoomEnabled ? ui.wheelZoomOn : ui.wheelZoomOff}</span>
           </button>
         )}
 
         <button
           type="button"
           onClick={() => onZoomStep(0.65)}
-          aria-label="Zoom out 3D core"
+          aria-label={ui.zoomOutAria}
           className="inline-flex h-11 w-11 items-center justify-center rounded border border-blueprint-border bg-canvas/80 text-ink-secondary backdrop-blur-sm transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary sm:h-10 sm:w-10"
         >
           <ZoomOut className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -151,7 +152,7 @@ export function SandboxViewportStage({
         <button
           type="button"
           onClick={() => onZoomStep(-0.65)}
-          aria-label="Zoom in 3D core"
+          aria-label={ui.zoomInAria}
           className="inline-flex h-11 w-11 items-center justify-center rounded border border-blueprint-border bg-canvas/80 text-ink-secondary backdrop-blur-sm transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary sm:h-10 sm:w-10"
         >
           <ZoomIn className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -161,25 +162,25 @@ export function SandboxViewportStage({
           <button
             type="button"
             aria-pressed={controlsVisible}
-            aria-label={controlsVisible ? 'Hide diagnostic controls' : 'Show diagnostic controls'}
-            title={controlsVisible ? 'Hide diagnostic controls' : 'Show diagnostic controls'}
+            aria-label={controlsVisible ? ui.hideControlsAria : ui.showControlsAria}
+            title={controlsVisible ? ui.hideControlsAria : ui.showControlsAria}
             onClick={onToggleControls}
-            className={`inline-flex h-11 items-center gap-1.5 rounded border px-3 font-mono text-[10px] font-medium tracking-[0.1em] backdrop-blur-sm transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-secondary sm:h-10 ${
+            className={`inline-flex h-11 items-center gap-1.5 rounded border px-3 font-mono text-[10px] font-medium tracking-[0.1em] backdrop-blur-sm transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary sm:h-10 ${
               controlsVisible
-                ? 'border-accent-secondary bg-accent-secondary/15 text-accent-secondary'
+                ? 'border-accent-primary bg-accent-primary/15 text-accent-primary'
                 : 'border-blueprint-border bg-canvas/80 text-ink-secondary hover:border-blueprint-active hover:text-ink-primary'
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-            <span className="hidden sm:inline">CONTROLS</span>
+            <span className="hidden sm:inline">{ui.controlsLabel}</span>
           </button>
         )}
 
         <button
           type="button"
           aria-pressed={isFullscreen}
-          aria-label={isFullscreen ? 'Exit fullscreen sandbox' : 'Enter fullscreen sandbox'}
-          title={isFullscreen ? 'Exit fullscreen sandbox (Esc)' : 'Enter fullscreen sandbox'}
+          aria-label={isFullscreen ? ui.exitFullscreenAria : ui.enterFullscreenAria}
+          title={isFullscreen ? ui.exitFullscreenAria : ui.enterFullscreenAria}
           onClick={onToggleFullscreen}
           className={`inline-flex h-11 items-center justify-center gap-1.5 rounded border px-3 font-mono text-[10px] font-semibold tracking-[0.1em] backdrop-blur-sm transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10 ${
             isFullscreen
@@ -190,24 +191,24 @@ export function SandboxViewportStage({
           {isFullscreen ? (
             <>
               <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-              <span>EXIT</span>
+              <span>{ui.exitLabel}</span>
             </>
           ) : (
             <>
               <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-              <span className="hidden sm:inline">FULLSCREEN</span>
+              <span className="hidden sm:inline">{ui.fullscreenLabel}</span>
             </>
           )}
         </button>
       </div>
 
       {/* Bottom Telemetry Strip inside Stage Frame */}
-      <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-[0.12em]">
+      <div className="pointer-events-none absolute inset-x-3.5 bottom-3.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-[0.12em]">
         <span className="rounded border border-blueprint-border/80 bg-canvas/80 px-2.5 py-1 text-ink-secondary backdrop-blur-sm">
           {dragHint}
         </span>
         <span className="rounded border border-blueprint-border/80 bg-canvas/80 px-2.5 py-1 text-accent-primary backdrop-blur-sm">
-          TARGET // {activeMeshName}
+          {ui.targetPrefix} {activeDisplayTarget}
         </span>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { UIStrings } from '../../data/cvData';
 import { getPrefersReducedMotion } from '../../hooks/useReducedMotion';
 import {
   scrollState,
@@ -6,7 +7,11 @@ import {
   subscribeSandboxConfig,
 } from '../../state/scrollStore';
 
-export function BlueprintGridBg() {
+interface BlueprintGridBgProps {
+  readonly ui: UIStrings['blueprintBg'];
+}
+
+export function BlueprintGridBg({ ui }: BlueprintGridBgProps) {
   const minorGridRef = useRef<HTMLDivElement | null>(null);
   const majorGridRef = useRef<HTMLDivElement | null>(null);
   const [activeChapter, setActiveChapter] = useState<number>(scrollState.activeChapter);
@@ -91,10 +96,10 @@ export function BlueprintGridBg() {
 
       {/* Corner calibration markers (shown only on wide >= 2xl margins to avoid card overlap) */}
       <div className="absolute left-9 bottom-6 hidden font-mono text-[11px] tracking-[0.18em] text-ink-secondary/50 2xl:block">
-        SYS // LIVING_BLUEPRINT_V1
+        {ui.sysLabel}
       </div>
       <div className="absolute right-9 bottom-6 hidden font-mono text-[11px] tracking-[0.18em] text-ink-secondary/50 2xl:block">
-        GRID: 32PX / 160PX
+        {ui.gridLabel}
       </div>
     </div>
   );

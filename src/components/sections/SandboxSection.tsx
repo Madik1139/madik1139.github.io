@@ -3,7 +3,12 @@ import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUp, Hand } from 'lucide-react';
-import type { ChapterMeta, SandboxData, SandboxHighlightLayer } from '../../data/cvData';
+import type {
+  ChapterMeta,
+  SandboxData,
+  SandboxHighlightLayer,
+  UIStrings,
+} from '../../data/cvData';
 import { getPrefersReducedMotion } from '../../hooks/useReducedMotion';
 import {
   DEFAULT_SANDBOX_EXPLODE,
@@ -31,6 +36,7 @@ gsap.registerPlugin(ScrollTrigger);
 interface SandboxSectionProps {
   readonly chapter: ChapterMeta;
   readonly sandbox: SandboxData;
+  readonly ui: UIStrings['sandbox'];
   readonly reducedMotion: boolean;
   readonly lastUpdated: string;
 }
@@ -48,6 +54,7 @@ function detectTouchFirstDevice(): boolean {
 export function SandboxSection({
   chapter,
   sandbox,
+  ui,
   reducedMotion,
   lastUpdated,
 }: SandboxSectionProps) {
@@ -87,7 +94,7 @@ export function SandboxSection({
     };
   }, []);
 
-  // Sync discrete store flags back to local button state (e.g. when leaving sandbox resets flags)
+  // Sync discrete store flags back to local button state
   useEffect(() => {
     return subscribeSandboxConfig(() => {
       setIsSandboxActiveState(scrollState.sandbox.active);
@@ -130,7 +137,6 @@ export function SandboxSection({
           enteredNativeFullscreenRef.current = true;
         }
       } catch {
-        // Fallback cleanly to full-viewport CSS overlay when native fullscreen is unavailable/blocked
         enteredNativeFullscreenRef.current = false;
       }
     };
@@ -167,7 +173,7 @@ export function SandboxSection({
     };
   }, [isFullscreen]);
 
-  // Detect entering/leaving Sandbox zone cleanly without conflicting with Chapter 00-05 ScrollTrigger
+  // Detect entering/leaving Assembly Lab zone cleanly
   useEffect(() => {
     const sectionEl = sectionRef.current;
     if (!sectionEl) return;
@@ -296,7 +302,7 @@ export function SandboxSection({
 
   const activeLayerMeta =
     sandbox.layerOptions.find((item) => item.id === highlightedLayer) ?? sandbox.layerOptions[0];
-  const activeMeshName = activeLayerMeta?.meshName ?? 'ModularCore_Root';
+  const activeDisplayTarget = activeLayerMeta?.displayTarget ?? 'ASSEMBLY_ROOT';
   const isOrbitInteractive =
     isSandboxActive && (!isTouchFirst || touchControlEnabled || isFullscreen);
   const shouldPreventLenis =
@@ -326,9 +332,7 @@ export function SandboxSection({
               }`}
               aria-hidden="true"
             />
-            <span>
-              {isSandboxActive ? 'MANUAL OVERRIDE // ACTIVE' : 'MANUAL OVERRIDE // STANDBY'}
-            </span>
+            <span>{isSandboxActive ? ui.statusActive : ui.statusStandby}</span>
           </div>
         </div>
 
@@ -345,7 +349,7 @@ export function SandboxSection({
               className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded border px-3 font-mono text-[11px] font-semibold tracking-[0.08em] transition-colors duration-200 ease-mechanical focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10 ${
                 touchControlEnabled
                   ? 'border-accent-primary bg-accent-primary text-canvas'
-                  : 'border-accent-secondary bg-canvas text-accent-secondary hover:bg-surface-elevated'
+                  : 'border-accent-primary bg-canvas text-accent-primary hover:bg-surface-elevated'
               }`}
             >
               <Hand className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -360,7 +364,8 @@ export function SandboxSection({
         <SandboxViewportStage
           stageRef={inlineStageRef}
           sandbox={sandbox}
-          activeMeshName={activeMeshName}
+          ui={ui}
+          activeDisplayTarget={activeDisplayTarget}
           isFullscreen={false}
           isTouchFirst={isTouchFirst}
           touchControlEnabled={touchControlEnabled}
@@ -372,9 +377,10 @@ export function SandboxSection({
           onToggleFullscreen={handleToggleFullscreen}
         />
 
-        {/* SCADA Diagnostic Control Console */}
+        {/* CAD Assembly Lab Control Console */}
         <SandboxControlPanel
           sandbox={sandbox}
+          ui={ui}
           explodePercent={explodePercent}
           wireframe={wireframe}
           highlightedLayer={highlightedLayer}
@@ -388,7 +394,7 @@ export function SandboxSection({
         {/* Closing System Footer */}
         <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-blueprint-border/70 pt-4 sm:flex-row">
           <p className="tabular-nums-strict font-mono text-[11px] tracking-[0.14em] text-ink-secondary">
-            SYS // DIAGNOSTIC_SANDBOX_06 — REV {lastUpdated}
+            {ui.footerPrefix} {lastUpdated}
           </p>
           <a
             href="#hero"
@@ -396,25 +402,26 @@ export function SandboxSection({
             className="inline-flex h-11 items-center gap-2 rounded border border-blueprint-border bg-surface/90 px-4 font-mono text-xs tracking-[0.1em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary sm:h-10"
           >
             <ArrowUp className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-            <span>RETURN TO CHAPTER 00</span>
+            <span>{ui.returnTopLabel}</span>
           </a>
         </div>
       </div>
 
-      {/* Fullscreen Sandbox Overlay Portal (sits above elevated L0 Blueprint Grid z-45 & L1 Canvas z-50) */}
+      {/* Fullscreen Assembly Lab Overlay Portal */}
       {isFullscreen &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Fullscreen 3D ModularCore Diagnostic Sandbox"
+            aria-label={ui.fullscreenDialogAria}
             className="fixed inset-0 z-[60] flex flex-col p-3 sm:p-4"
           >
             <SandboxViewportStage
               stageRef={fullscreenStageRef}
               sandbox={sandbox}
-              activeMeshName={activeMeshName}
+              ui={ui}
+              activeDisplayTarget={activeDisplayTarget}
               isFullscreen
               isTouchFirst={isTouchFirst}
               touchControlEnabled={touchControlEnabled}
@@ -432,6 +439,7 @@ export function SandboxSection({
               <div className="mx-auto w-full max-w-6xl shrink-0">
                 <SandboxControlPanel
                   sandbox={sandbox}
+                  ui={ui}
                   explodePercent={explodePercent}
                   wireframe={wireframe}
                   highlightedLayer={highlightedLayer}

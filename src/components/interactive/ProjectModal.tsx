@@ -1,45 +1,53 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ExternalLink, FolderGit2, Layers3, X } from 'lucide-react';
-import { hasPublicAsset } from '../../data/assetPaths';
-import type { ProjectCaseStudy, ProjectItem } from '../../data/cvData';
+import { ExternalLink, FolderGit2, X } from 'lucide-react';
+import type { ProjectCaseStudy, ProjectItem, UIStrings } from '../../data/cvData';
 import { setScrollLocked } from '../../state/scrollStore';
+import { ProjectGallery } from './ProjectGallery';
 
 interface ProjectModalProps {
   readonly project: ProjectItem | null;
+  readonly ui: UIStrings['projects'];
   readonly onClose: () => void;
 }
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-const CASE_STUDY_SECTIONS: readonly {
-  readonly key: keyof ProjectCaseStudy;
-  readonly heading: string;
-  readonly accentClass: string;
-}[] = [
-  { key: 'challenge', heading: '01 // CHALLENGE', accentClass: 'text-accent-primary' },
-  {
-    key: 'architecture',
-    heading: '02 // ARCHITECTURE & SOLUTION',
-    accentClass: 'text-accent-secondary',
-  },
-  { key: 'result', heading: '03 // RESULT', accentClass: 'text-status-live' },
-];
-
-export function ProjectModal({ project, onClose }: ProjectModalProps) {
+export function ProjectModal({ project, ui, onClose }: ProjectModalProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const onCloseRef = useRef(onClose);
-  const [thumbnailMissing, setThumbnailMissing] = useState<boolean>(() =>
-    project ? !hasPublicAsset(project.thumbnailUrl) : false
-  );
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
 
   onCloseRef.current = onClose;
 
-  useEffect(() => {
-    setThumbnailMissing(project ? !hasPublicAsset(project.thumbnailUrl) : false);
+  const slides = useMemo(() => {
+    if (!project) return [];
+    if (project.gallery.length > 0) return project.gallery;
+    return [
+      {
+        url: project.thumbnailUrl,
+        alt: project.thumbnailAlt,
+        caption: project.shortDescription,
+        tag: 'VIEW 01',
+      },
+    ];
   }, [project]);
+
+  useEffect(() => {
+    setActiveSlideIndex(0);
+  }, [project?.id]);
+
+  const handlePrevSlide = useCallback(() => {
+    if (slides.length <= 1) return;
+    setActiveSlideIndex((prev) => (prev - 1 + slides.length) % slides.length);
+  }, [slides.length]);
+
+  const handleNextSlide = useCallback(() => {
+    if (slides.length <= 1) return;
+    setActiveSlideIndex((prev) => (prev + 1) % slides.length);
+  }, [slides.length]);
 
   useEffect(() => {
     if (!project) return;
@@ -58,6 +66,19 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
         event.preventDefault();
         onCloseRef.current();
         return;
+      }
+
+      if (slides.length > 1) {
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          setActiveSlideIndex((prev) => (prev - 1 + slides.length) % slides.length);
+          return;
+        }
+        if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          setActiveSlideIndex((prev) => (prev + 1) % slides.length);
+          return;
+        }
       }
 
       if (event.key !== 'Tab' || !dialogRef.current) return;
@@ -88,9 +109,28 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
       setScrollLocked(false);
       previouslyFocused?.focus();
     };
-  }, [project]);
+  }, [project, slides.length]);
 
   if (!project || typeof document === 'undefined') return null;
+
+  const caseStudySections: readonly {
+    readonly key: keyof ProjectCaseStudy;
+    readonly heading: string;
+    readonly accentClass: string;
+  }[] = [
+    { key: 'challenge', heading: ui.modal.challengeHeading, accentClass: 'text-accent-secondary' },
+    {
+      key: 'architecture',
+      heading: ui.modal.architectureHeading,
+      accentClass: 'text-accent-primary',
+    },
+    { key: 'result', heading: ui.modal.resultHeading, accentClass: 'text-status-live' },
+  ];
+
+  const ownershipBadgeClass =
+    project.ownership === 'personal'
+      ? 'border-status-live/45 bg-status-live/10 text-status-live'
+      : 'border-blueprint-border bg-surface text-ink-secondary';
 
   return createPortal(
     <div
@@ -121,12 +161,15 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
         {/* Modal Header */}
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-blueprint-border bg-canvas/75 px-5 py-4 sm:px-7 sm:py-5">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tracking-[0.14em]">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tracking-[0.12em]">
               <span className="text-accent-primary">{project.code}</span>
               <span aria-hidden="true" className="text-blueprint-border">/</span>
               <span className="tabular-nums-strict text-ink-secondary">{project.year}</span>
               <span aria-hidden="true" className="text-blueprint-border">/</span>
-              <span className="text-accent-secondary">{project.role.toUpperCase()}</span>
+              <span className="text-ink-primary">{project.role.toUpperCase()}</span>
+              <span className={`rounded border px-2 py-0.5 text-[10px] ${ownershipBadgeClass}`}>
+                {ui.ownershipLabels[project.ownership]}
+              </span>
             </div>
             <h3
               id="project-modal-title"
@@ -140,7 +183,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="Close case study modal"
+            aria-label={ui.modal.closeAria}
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded border border-blueprint-border bg-surface text-ink-secondary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
           >
             <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
@@ -153,39 +196,17 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
           onWheel={(event) => event.stopPropagation()}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6"
         >
-          {/* 16:10 Preview */}
-          <div className="relative aspect-[16/10] w-full overflow-hidden rounded border border-blueprint-border bg-canvas">
-            {!thumbnailMissing ? (
-              <img
-                src={project.thumbnailUrl}
-                alt={project.thumbnailAlt}
-                onError={() => setThumbnailMissing(true)}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="blueprint-grid-minor relative flex h-full w-full flex-col items-center justify-center bg-canvas/95 p-6 text-center">
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-3 left-3 h-3.5 w-3.5 border-t border-l border-accent-secondary/60"
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-3 bottom-3 h-3.5 w-3.5 border-r border-b border-accent-secondary/60"
-                />
-                <Layers3
-                  className="h-10 w-10 text-accent-secondary/75"
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                />
-                <span className="mt-3 font-mono text-xs tracking-[0.14em] text-ink-primary">
-                  {project.code} // PREVIEW_FALLBACK
-                </span>
-                <span className="mt-1 font-mono text-[11px] text-ink-secondary">
-                  [TODO: Add {project.thumbnailUrl}]
-                </span>
-              </div>
-            )}
-          </div>
+          {/* Multi-Screenshot 16:10 Gallery */}
+          <ProjectGallery
+            projectCode={project.code}
+            slides={slides}
+            activeIndex={activeSlideIndex}
+            onSelectIndex={setActiveSlideIndex}
+            onPrev={handlePrevSlide}
+            onNext={handleNextSlide}
+            previewPendingLabel={ui.previewPendingLabel}
+            modalLabels={ui.modal}
+          />
 
           <p
             id="project-modal-summary"
@@ -208,7 +229,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
 
           {/* Structured Case Study: Challenge -> Architecture -> Result */}
           <div className="mt-6 grid grid-cols-1 gap-4 border-t border-blueprint-border pt-6">
-            {CASE_STUDY_SECTIONS.map((section) => (
+            {caseStudySections.map((section) => (
               <section
                 key={section.key}
                 className="rounded border border-blueprint-border bg-canvas/60 p-4 sm:p-5"
@@ -235,7 +256,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                 className="inline-flex h-11 items-center gap-2 rounded border border-accent-primary bg-accent-primary px-4 font-mono text-xs font-semibold tracking-[0.08em] text-canvas transition-colors duration-200 ease-mechanical hover:bg-accent-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10"
               >
                 <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                <span>LIVE DEMO</span>
+                <span>{ui.modal.liveDemoLabel}</span>
               </a>
             ) : null}
 
@@ -247,13 +268,13 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                 className="inline-flex h-11 items-center gap-2 rounded border border-blueprint-border bg-surface px-4 font-mono text-xs font-medium tracking-[0.08em] text-ink-primary transition-colors duration-200 ease-mechanical hover:border-blueprint-active hover:text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary sm:h-10"
               >
                 <FolderGit2 className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                <span>SOURCE CODE</span>
+                <span>{ui.modal.sourceCodeLabel}</span>
               </a>
             ) : null}
           </div>
 
           <span className="font-mono text-[10px] tracking-[0.14em] text-ink-secondary">
-            ESC TO CLOSE
+            {ui.modal.escToCloseLabel}
           </span>
         </div>
       </div>

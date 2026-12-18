@@ -104,7 +104,7 @@ export const SCENE_KEYFRAMES: readonly SceneKeyframe[] = [
     sceneDim: 0.58,
   },
   {
-    // 05 Contact (OPEN SIGNAL): Locked production monolith elevated cleanly above the Contact card
+    // 05 Contact: Locked production monolith elevated cleanly above the Contact card
     progress: 0.94,
     cameraPos: [0, 0.55, 5.75],
     objectOffsetX: 0.0,
@@ -118,7 +118,7 @@ export const SCENE_KEYFRAMES: readonly SceneKeyframe[] = [
     sceneDim: 1.0,
   },
   {
-    // 06 3D Lab: Centered architectural pose framed inside the Diagnostic Sandbox viewport box
+    // 06 3D Lab: Centered architectural pose framed inside the 3D Assembly Lab viewport box
     progress: 1.0,
     cameraPos: [2.4, 1.3, 6.3],
     objectOffsetX: 0.0,
@@ -196,8 +196,8 @@ export function getSandboxCameraPose(viewport: ViewportTier): SandboxCameraPose 
 }
 
 /**
- * Deterministic diagnostic pose used while the visitor is inside Chapter 06
- * (`06 // SYSTEM DIAGNOSTIC SANDBOX`). Keeps the object centered on its own
+ * Deterministic pose used while the visitor is inside Chapter 06
+ * (`06 // 3D ASSEMBLY LAB`). Keeps the object centered on its own
  * pivot `(0, targetY, 0)` so 360° OrbitControls never swing the core off-frame.
  */
 export function getSandboxSceneState(
